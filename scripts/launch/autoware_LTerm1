@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Terminal 1: launch AWSIM (Shinjuku, Lightweight). Start this first, then autoware_LTerm2.
+source "$(dirname "$(readlink -f "$0")")/autoware_common.sh"
+AWSIM_DIR=$HOME/awsim/AWSIM-Demo-Lightweight
+
+preflight
+
+if pgrep -f AWSIM-Demo-Lightweight.x86_64 >/dev/null; then
+    echo "AWSIM is already running (pid $(pgrep -f AWSIM-Demo-Lightweight.x86_64 | head -1)). Not starting a second one."
+    exit 1
+fi
+
+echo
+echo "Starting AWSIM... (Ctrl+C here stops AWSIM; Unity log: ~/.config/unity3d/TIERIV/AWSIM/Player.log)"
+cd "$AWSIM_DIR" || exit 1
+__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only exec ./AWSIM-Demo-Lightweight.x86_64 "$@"
