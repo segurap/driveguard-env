@@ -47,6 +47,7 @@ DriveGuard code goes in `./src` on the host. It appears in the container as `~/d
 | --- | --- | --- |
 | Autoware repo | `c200559` (2026-09-25) | `pins.env` |
 | 31 source repos (autoware_universe 0.52.1, autoware_core 1.9.0, autoware_launch 0.52.0, ...) | exact commits | `autoware.lock.repos` |
+| DriveGuard fixes on top of those commits | 2 patches | `patches/` (see `patches/README.md`) |
 | ROS 2 Humble, CUDA 12.8, TensorRT 10.8 | set by Autoware's Ansible at the pinned commit | `pins.env` |
 | CenterPoint models | v3.0 (Ansible's v4.1 fails with universe 0.52.1) | `pins.env` |
 | AWSIM | v2.0.1 Lightweight, checksum verified | `pins.env` |
@@ -56,7 +57,8 @@ Ubuntu and ROS apt packages are not locked, so a later build may get slightly ne
 
 ## Bumping a pin
 
-Change `pins.env` or `autoware.lock.repos` in a PR, then everyone re-runs `bash host/build.sh`.
+Change `pins.env`, `autoware.lock.repos` or `patches/` in a PR, then everyone re-runs `bash host/build.sh`.
+After a lock-file bump, check each patch still applies (the build fails if one doesn't) and drop any that upstream fixed.
 To regenerate the lock file from a working checkout: `cd ~/autoware && vcs export --exact src > autoware.lock.repos`.
 If the models changed, also delete the old models volume first: `docker compose down && docker volume rm driveguard-env_autoware_data`.
 

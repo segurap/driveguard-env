@@ -6,7 +6,7 @@
 # Stages follow the steps in autoware_awsim_setup.md:
 #   clone   Step 2      Autoware repo at the pinned commit
 #   deps    Steps 3-4   Ansible: ROS 2 Humble, CUDA, TensorRT, ML models
-#   source  Step 5      the 31 source repos at their locked commits + rosdep
+#   source  Step 5      the 31 source repos at their locked commits + DriveGuard patches + rosdep
 #   build   Step 6      colcon build (about an hour)
 #   sim     Steps 8,10a AWSIM, Shinjuku map, CenterPoint v3.0 swap
 #   config  Step 7B     CycloneDDS config, shell environment, launch scripts
@@ -49,12 +49,28 @@ stage_deps() {
     ansible-playbook autoware.dev_env.install_dev_env -e cuda_install_drivers=false
 }
 
+# patches/<repo path>/*.patch fix Autoware bugs we hit at the pinned commits (see patches/README.md).
+# Each is applied with git apply in src/<repo path>; one that is already applied is skipped, one that doesn't fit fails.
+apply_patches() {
+    local p repo
+    while IFS= read -r p; do
+        repo="$(dirname "${p#"$ENV_DIR/patches/"}")"
+        if git -C "src/$repo" apply --reverse --check "$p" 2>/dev/null; then
+            echo "  already applied: $repo/$(basename "$p")"
+        else
+            git -C "src/$repo" apply "$p"
+            echo "  applied: $repo/$(basename "$p")"
+        fi
+    done < <(find "$ENV_DIR/patches" -name '*.patch' | sort)
+}
+
 stage_source() {
     step "Source repos at locked commits + rosdep"
     cd "$AUTOWARE_DIR"
     build_env
     mkdir -p src
     vcs import --force src < "$ENV_DIR/autoware.lock.repos"
+    apply_patches
     sudo apt-get update
     rosdep update
     rosdep install -y --from-paths src --ignore-src --rosdistro humble
@@ -121,6 +137,9 @@ stage_verify() {
     local ok=1
     check() { if eval "$2" >/dev/null 2>&1; then printf '  OK    %s\n' "$1"; else printf '  FAIL  %s\n' "$1"; ok=0; fi; }
     check "Autoware at pinned commit" "[ \"\$(git -C $AUTOWARE_DIR rev-parse HEAD)\" = $AUTOWARE_COMMIT ]"
+    for p in $(find "$ENV_DIR/patches" -name '*.patch' | sort); do
+        check "Patch $(basename "$p")" "git -C $AUTOWARE_DIR/src/$(dirname "${p#"$ENV_DIR/patches/"}") apply --reverse --check $p"
+    done
     check "ROS 2 Humble" "[ -f /opt/ros/humble/setup.bash ]"
     check "CUDA nvcc" "[ -x /usr/local/cuda/bin/nvcc ]"
     check "Autoware built" "[ -f $AUTOWARE_DIR/install/setup.bash ]"
