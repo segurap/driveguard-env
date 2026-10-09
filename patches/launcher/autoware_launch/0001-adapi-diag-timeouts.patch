@@ -1,0 +1,33 @@
+diff --git a/autoware_launch/config/system/diagnostics/autoware-main.yaml b/autoware_launch/config/system/diagnostics/autoware-main.yaml
+index 34152446..3bd05c66 100644
+--- a/autoware_launch/config/system/diagnostics/autoware-main.yaml
++++ b/autoware_launch/config/system/diagnostics/autoware-main.yaml
+@@ -78,3 +78,4 @@ units:
+     type: diag
+     node: /adapi/node/mrm_request
+     name: delegate
++    timeout: 3.0  # DriveGuard patch: AD API diags publish at 1 Hz (as in autoware-carla.yaml)
+diff --git a/autoware_launch/config/system/diagnostics/localization.yaml b/autoware_launch/config/system/diagnostics/localization.yaml
+index ff9699e7..3f167742 100644
+--- a/autoware_launch/config/system/diagnostics/localization.yaml
++++ b/autoware_launch/config/system/diagnostics/localization.yaml
+@@ -16,6 +16,7 @@ units:
+     type: diag
+     node: /adapi/node/localization
+     name: state
++    timeout: 3.0  # DriveGuard patch: AD API diags publish at 1 Hz (as in autoware-carla.yaml)
+ 
+   - path: /autoware/localization/topic_rate_check/transform
+     type: diag
+diff --git a/autoware_launch/config/system/diagnostics/planning.yaml b/autoware_launch/config/system/diagnostics/planning.yaml
+index a66d15c5..6727f4ec 100644
+--- a/autoware_launch/config/system/diagnostics/planning.yaml
++++ b/autoware_launch/config/system/diagnostics/planning.yaml
+@@ -29,6 +29,7 @@ units:
+     type: diag
+     node: /adapi/node/routing
+     name: state
++    timeout: 3.0  # DriveGuard patch: AD API diags publish at 1 Hz (as in autoware-carla.yaml)
+ 
+   - path: /autoware/planning/topic_rate_check/route
+     type: diag

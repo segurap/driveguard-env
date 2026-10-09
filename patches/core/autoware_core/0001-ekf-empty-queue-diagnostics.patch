@@ -1,0 +1,27 @@
+diff --git a/localization/autoware_ekf_localizer/src/ekf_localizer.cpp b/localization/autoware_ekf_localizer/src/ekf_localizer.cpp
+index de3b2f7e..82309068 100644
+--- a/localization/autoware_ekf_localizer/src/ekf_localizer.cpp
++++ b/localization/autoware_ekf_localizer/src/ekf_localizer.cpp
+@@ -551,18 +551,18 @@ void EKFLocalizer::initialize_diagnostic_info(
+ {
+   /* pose diagnostics initialization */
+   pose_diag_info.queue_size = pose_queue.size();
+-  pose_diag_info.is_passed_delay_gate = false;
++  pose_diag_info.is_passed_delay_gate = true;  // DriveGuard patch: an empty queue this cycle is not a failed gate (#680 regression)
+   pose_diag_info.delay_time = std::numeric_limits<double>::quiet_NaN();
+   pose_diag_info.delay_time_threshold = std::numeric_limits<double>::quiet_NaN();
+-  pose_diag_info.is_passed_mahalanobis_gate = false;
++  pose_diag_info.is_passed_mahalanobis_gate = true;
+   pose_diag_info.mahalanobis_distance = std::numeric_limits<double>::quiet_NaN();
+ 
+   /* twist diagnostics initialization */
+   twist_diag_info.queue_size = twist_queue.size();
+-  twist_diag_info.is_passed_delay_gate = false;
++  twist_diag_info.is_passed_delay_gate = true;  // DriveGuard patch: an empty queue this cycle is not a failed gate (#680 regression)
+   twist_diag_info.delay_time = std::numeric_limits<double>::quiet_NaN();
+   twist_diag_info.delay_time_threshold = std::numeric_limits<double>::quiet_NaN();
+-  twist_diag_info.is_passed_mahalanobis_gate = false;
++  twist_diag_info.is_passed_mahalanobis_gate = true;
+   twist_diag_info.mahalanobis_distance = std::numeric_limits<double>::quiet_NaN();
+ }
+ 

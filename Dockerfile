@@ -31,6 +31,7 @@ RUN bash ${ENV_DIR}/scripts/install.sh clone
 RUN bash ${ENV_DIR}/scripts/install.sh deps
 
 COPY --chown=dev:dev autoware.lock.repos ${ENV_DIR}/autoware.lock.repos
+COPY --chown=dev:dev patches ${ENV_DIR}/patches
 RUN bash ${ENV_DIR}/scripts/install.sh source
 RUN bash ${ENV_DIR}/scripts/install.sh build
 
