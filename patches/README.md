@@ -16,6 +16,8 @@ that has no new twist/pose queued (delay=NaN, queue_size=0). Since autoware_core
 "gate passed" flags start at false and only become true when a measurement is processed. Twist comes at 30 Hz and
 pose at 10 Hz, so ordinary jitter leaves empty cycles. Still present on upstream main (checked 2026-10-09).
 Fix: start the flags at true, so only a measurement that actually fails a gate reports WARN. Cause of ~70% of drops.
+Same core change as upstream PR autowarefoundation/autoware_core#1410 (open since 2026-08-30, changes requested
+2026-09-10). Drop this patch once a pin bump includes #1410 or an equivalent fix.
 
 ## launcher/autoware_launch/0001-adapi-diag-timeouts.patch
 
