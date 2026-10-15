@@ -27,6 +27,34 @@ Clone, run two scripts, and you get the same setup I have, built on your own mac
    bash host/build.sh
    ```
 
+## Docker image builds
+
+The image is built on a native `linux/amd64` Docker engine. Building does not require an NVIDIA GPU, but running
+and validating the standard or VNC image requires an x86-64 Linux host with an NVIDIA driver and NVIDIA Container
+Toolkit. The Makefile rejects non-native builders so the CUDA/Autoware compilation is not accidentally run under
+CPU emulation.
+
+```bash
+make build          # driveguard-dev:latest
+make build-vnc      # driveguard-dev-vnc:latest (Runpod/VNC variant)
+make build-all      # both images
+make check          # shell and Compose validation
+```
+
+Publish the VNC image after building it on Linux:
+
+```bash
+make push-vnc PUSH_IMAGE=ghcr.io/your-org/driveguard:vnc-test
+```
+
+On an NVIDIA Linux host, build the real VNC image with `make build-vnc`, start it with
+`VNC_PASSWORD='replace-me' docker compose up -d driveguard-vnc`, then verify GPU injection with
+`docker exec driveguard-dev-vnc nvidia-smi`. CUDA, TensorRT, VirtualGL, RViz and AWSIM must be validated on Linux
+or Runpod with an NVIDIA GPU.
+
+The VNC packages are installed after the shared Autoware/AWSIM layers. Build the standard image first with
+`make build`, then `make build-vnc`; Docker reuses the expensive core layers and only adds the VNC-specific tail.
+
 ## Every day
 
 ```bash
@@ -76,3 +104,17 @@ If the models changed, also delete the old models volume first: `docker compose 
 
 The same setup can also be installed without Docker on a plain Ubuntu 22.04 machine: `bash scripts/install.sh all`
 (host steps 1 and the `host-up.sh` checks still apply).
+
+## macOS VNC smoke test
+
+Apple silicon can pull and run the published `linux/amd64` image through Docker Desktop emulation to smoke-test
+the VNC desktop. It does not build the image. This test uses software rendering; NVIDIA, VirtualGL acceleration,
+RViz performance and AWSIM must still be validated on an NVIDIA Linux host or Runpod.
+
+```bash
+make osx-up OSX_IMAGE=ghcr.io/your-org/driveguard:vnc-test
+open vnc://127.0.0.1:5901
+```
+
+The VNC port is bound only to localhost and authentication is disabled for this local smoke test. Stop and remove
+the test container with `make osx-down`.
