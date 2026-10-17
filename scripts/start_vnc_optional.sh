@@ -10,6 +10,8 @@ GEOMETRY="${VNC_GEOMETRY:-1920x1080}"
 DEPTH="${VNC_DEPTH:-24}"
 VNC_SECURITY_TYPES="${VNC_SECURITY_TYPES:-}"
 VNC_PASSWORD="${VNC_PASSWORD:-}"
+VNC_START_APPS="${VNC_START_APPS:-0}"
+VNC_START_AWSIM="${VNC_START_AWSIM:-0}"
 GEOMETRY_WIDTH="${GEOMETRY%x*}"
 GEOMETRY_HEIGHT="${GEOMETRY#*x}"
 
@@ -86,12 +88,19 @@ sudo -n -u dev env DISPLAY="${DISPLAY}" dbus-launch --exit-with-session openbox-
 
 if [ -z "$VNC_SECURITY_TYPES" ]; then
   if [ -z "$VNC_PASSWORD" ]; then
-    echo "VNC_PASSWORD is required unless VNC_SECURITY_TYPES is explicitly set." >&2
+    echo "VNC_PASSWORD is required when VNC is enabled." >&2
+    exit 1
+  fi
+  if [ "${#VNC_PASSWORD}" -gt 8 ]; then
+    echo "VNC_PASSWORD must be eight characters or fewer with classic VNC authentication." >&2
     exit 1
   fi
   umask 077
   printf '%s\n' "$VNC_PASSWORD" | vncpasswd -f > "${VNC_HOME}/.vnc/passwd"
   unset VNC_PASSWORD
+else
+  echo "VNC_SECURITY_TYPES is not supported by this x11vnc configuration; unset it and provide VNC_PASSWORD." >&2
+  exit 1
 fi
 
 # Export the existing Xorg framebuffer over VNC. x11vnc does not create a
@@ -101,14 +110,31 @@ X11VNC_ARGS=(
   -rfbport "${VNC_PORT}"
   -forever -shared -noxdamage -noshm
 )
-if [ -n "$VNC_SECURITY_TYPES" ]; then
-  echo "VNC_SECURITY_TYPES is not supported by x11vnc; use VNC_PASSWORD" >&2
-fi
 if [ -f "${VNC_HOME}/.vnc/passwd" ]; then
   X11VNC_ARGS+=( -rfbauth "${VNC_HOME}/.vnc/passwd" )
 fi
 x11vnc "${X11VNC_ARGS[@]}" >"${VNC_HOME}/.vnc/x11vnc.log" 2>&1 &
 VNC_PID=$!
+
+if [ "$VNC_START_APPS" = "1" ]; then
+  echo "Starting RViz in the VNC desktop (AWSIM remains explicit because it must be started before Autoware)..."
+  sudo -n -u dev env DISPLAY="${DISPLAY}" bash -lc \
+    'source /opt/ros/humble/setup.bash; source /home/dev/autoware/install/setup.bash; exec rviz2' \
+    >"${VNC_HOME}/.vnc/rviz.log" 2>&1 &
+fi
+
+if [ "$VNC_START_AWSIM" = "1" ]; then
+  AWSIM_BIN="/home/dev/awsim/AWSIM-Demo-Lightweight/AWSIM-Demo-Lightweight.x86_64"
+  if [ ! -x "$AWSIM_BIN" ]; then
+    echo "VNC_START_AWSIM=1 but AWSIM is not installed: $AWSIM_BIN" >&2
+    kill "${VNC_PID}" 2>/dev/null || true
+    exit 1
+  fi
+  echo "Starting AWSIM in the VNC desktop..."
+  sudo -n -u dev env DISPLAY="${DISPLAY}" bash -lc \
+    'cd /home/dev/awsim/AWSIM-Demo-Lightweight && exec env __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only ./AWSIM-Demo-Lightweight.x86_64' \
+    >"${VNC_HOME}/.vnc/awsim.log" 2>&1 &
+fi
 
 # Run the user command directly on the NVIDIA-backed display. VirtualGL is
 # intentionally not used here; AWSIM uses Vulkan and both apps share DISPLAY.

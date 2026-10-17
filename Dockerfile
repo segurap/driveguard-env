@@ -9,6 +9,7 @@ ARG USER_GID=1000
 ENV DEBIAN_FRONTEND=noninteractive \
     NVIDIA_VISIBLE_DEVICES=all \
     NVIDIA_DRIVER_CAPABILITIES=all \
+    ENABLE_VNC=0 \
     PATH=/opt/TurboVNC/bin:/opt/VirtualGL/bin:${PATH}
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -44,12 +45,14 @@ RUN bash ${ENV_DIR}/scripts/install.sh config && bash ${ENV_DIR}/scripts/install
 
 USER root
 ARG INSTALL_VNC=0
+ARG DEFAULT_ENABLE_VNC=0
 ARG TURBOVNC_VERSION=3.1.1
 ARG VIRTUALGL_VERSION=3.1
 
 RUN if [ "$INSTALL_VNC" = "1" ]; then \
     apt-get update && apt-get install -y --no-install-recommends \
     dbus-x11 xauth xterm openbox x11vnc \
+    python3-xdg xdg-utils fonts-dejavu fonts-liberation xfonts-base \
     xserver-xorg-core xserver-xorg-video-dummy \
     mesa-utils \
     libxv1 libxrender1 libxtst6 libxi6; \
@@ -60,6 +63,18 @@ RUN if [ "$INSTALL_VNC" = "1" ]; then \
     rm -f turbovnc.deb virtualgl.deb; \
     rm -rf /var/lib/apt/lists/*; \
     fi
+
+# The standard image keeps VNC disabled; the VNC variant overrides this at
+# build time so it is safe to run from a Runpod template without relying on a
+# separately injected ENABLE_VNC variable.
+ENV ENABLE_VNC=${DEFAULT_ENABLE_VNC}
+
+# Document the raw TCP interface used by VNC clients. Compose/Runpod still
+# controls the actual host port mapping.
+EXPOSE 5901/tcp
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD bash -c 'if [ "${ENABLE_VNC:-0}" != "1" ]; then exit 0; fi; xdpyinfo -display "${DISPLAY:-:0}" >/dev/null 2>&1 && (exec 3<>/dev/tcp/127.0.0.1/${VNC_PORT:-5901})'
 
 COPY scripts/start_vnc_optional.sh /tmp/start_vnc_optional.sh
 RUN install -m 0755 /tmp/start_vnc_optional.sh /usr/local/bin/start_vnc_optional.sh \

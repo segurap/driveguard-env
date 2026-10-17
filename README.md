@@ -14,6 +14,31 @@ public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest
 The image runs on Runpod, not on macOS. A Mac connects to the running Pod as a VNC client; see
 [Run on Runpod](#run-on-runpod) below for the Pod settings and connection instructions.
 
+For an AWS EC2 GPU build and headless VNC deployment, see
+[Build and run DriveGuard on AWS](docs/build-on-aws.md).
+
+To upload the VNC image to Amazon ECR, see the [ECR publishing section](docs/build-on-aws.md#11-publish-the-vnc-image-to-amazon-ecr)
+in the AWS guide.
+
+For an automated EC2 build/publish launch, see the [EC2 builder launcher](docs/build-on-aws.md#12-launch-an-ec2-builder-with-secret-injection).
+
+## Build/publish versus run
+
+These are separate operations:
+
+1. **Build and publish:** Build the image on a native Linux/AMD64 Docker
+   builder and push it to ECR. An NVIDIA GPU is not required for this step.
+   Use `make build-vnc` and `make push-vnc-ecr`.
+2. **Run and validate:** Pull or start the image on a Linux host with an
+   NVIDIA GPU, NVIDIA drivers, and the NVIDIA Container Toolkit. AWSIM, GPU
+   rendering, TensorRT engine generation, RViz acceleration, and the VNC Xorg
+   display require this runtime environment.
+
+`host/build.sh` is a convenience script for a GPU workstation: it checks the
+NVIDIA runtime, builds the standard image, and starts the standard container.
+Do not use it as the CPU-only ECR publishing path. For a build-only machine,
+use the Makefile targets directly and push the resulting image to ECR.
+
 ## Requirements
 
 | What | Minimum |
@@ -50,6 +75,8 @@ make build          # driveguard-dev:latest
 make build-vnc      # driveguard-dev-vnc:latest (Runpod/VNC variant)
 make build-all      # both images
 make check          # shell and Compose validation
+make run-standard   # start the standard host-X11 service
+VNC_PASSWORD=12345678 make run-vnc  # start the VNC service locally
 ```
 
 The public image shown at the top of this README uses `vnc-latest` for the current build. Immutable builds use a
@@ -64,9 +91,15 @@ make push-vnc PUSH_IMAGE=public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest
 ```
 
 On an NVIDIA Linux host, build the real VNC image with `make build-vnc`, start it with
-`VNC_PASSWORD='replace-me' docker compose up -d driveguard-vnc`, then verify GPU injection with
+`VNC_PASSWORD='replace' make run-vnc`, then verify GPU injection with
 `docker exec driveguard-dev-vnc nvidia-smi`. CUDA, TensorRT, VirtualGL, RViz and AWSIM must be validated on Linux
 or Runpod with an NVIDIA GPU.
+
+The VNC image defaults to `ENABLE_VNC=1`; the standard image keeps VNC disabled. Classic VNC authentication
+accepts at most eight characters, so the entrypoint rejects longer passwords instead of silently truncating them.
+The VNC service has a health check for the X display and TCP port 5901. Set `VNC_START_APPS=1` to start RViz
+automatically. Set `VNC_START_AWSIM=1` only when AWSIM should start with the container; otherwise launch it with
+`autoware_LTerm1`. Autoware must still be launched only after AWSIM has loaded its scene and is publishing sensors.
 
 The VNC packages are installed after the shared Autoware/AWSIM layers. Build the standard image first with
 `make build`, then `make build-vnc`; Docker reuses the expensive core layers and only adds the VNC-specific tail.

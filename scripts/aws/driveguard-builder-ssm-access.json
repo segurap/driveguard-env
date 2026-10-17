@@ -1,0 +1,42 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StartDriveGuardBuilderSessions",
+      "Effect": "Allow",
+      "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ec2:us-east-2:304626894265:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "ssm:resourceTag/Project": "DriveGuard",
+          "ssm:resourceTag/Purpose": "image-build"
+        }
+      }
+    },
+    {
+      "Sid": "UseDefaultShellDocument",
+      "Effect": "Allow",
+      "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ssm:us-east-2:304626894265:document/SSM-SessionManagerRunShell"
+    },
+    {
+      "Sid": "InspectManagedBuilderStatus",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:DescribeInstanceInformation",
+        "ssm:GetConnectionStatus"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageOwnSessions",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:TerminateSession",
+        "ssm:ResumeSession",
+        "ssmmessages:OpenDataChannel"
+      ],
+      "Resource": "arn:aws:ssm:us-east-2:304626894265:session/${aws:userid}-*"
+    }
+  ]
+}
