@@ -3,6 +3,17 @@
 One container with Autoware + AWSIM at the exact versions on the team's reference machine.
 Clone, run two scripts, and you get the same setup I have, built on your own machine.
 
+## Runpod VNC image
+
+Use this public image when creating the DriveGuard GPU Pod:
+
+```text
+public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest
+```
+
+The image runs on Runpod, not on macOS. A Mac connects to the running Pod as a VNC client; see
+[Run on Runpod](#run-on-runpod) below for the Pod settings and connection instructions.
+
 ## Requirements
 
 | What | Minimum |
@@ -41,10 +52,15 @@ make build-all      # both images
 make check          # shell and Compose validation
 ```
 
-Publish the VNC image after building it on Linux:
+The public image shown at the top of this README uses `vnc-latest` for the current build. Immutable builds use a
+Git-based tag such as `vnc-5799044`; use an immutable tag when a deployment must remain reproducible.
+
+Publish the VNC image after building it on Linux. Push both an immutable tag and `vnc-latest` when making a new
+build available:
 
 ```bash
-make push-vnc PUSH_IMAGE=ghcr.io/your-org/driveguard:vnc-test
+make push-vnc PUSH_IMAGE=public.ecr.aws/n7n3k6p6/driveguard-env:vnc-5799044
+make push-vnc PUSH_IMAGE=public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest
 ```
 
 On an NVIDIA Linux host, build the real VNC image with `make build-vnc`, start it with
@@ -54,6 +70,39 @@ or Runpod with an NVIDIA GPU.
 
 The VNC packages are installed after the shared Autoware/AWSIM layers. Build the standard image first with
 `make build`, then `make build-vnc`; Docker reuses the expensive core layers and only adds the VNC-specific tail.
+
+## Run on Runpod
+
+Create a Runpod Pod or template with these settings:
+
+| Setting | Value |
+| --- | --- |
+| Container image | `public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest` |
+| Container architecture | `linux/amd64` |
+| Exposed port | `5901/tcp` (TCP, not HTTP) |
+| `ENABLE_VNC` | `1` |
+| `VNC_PASSWORD` | A non-empty secret; do not commit it |
+| `ENABLE_VIRTUALGL` | `1` |
+| `VNC_GEOMETRY` | Optional, for example `1920x1080` |
+
+Select an NVIDIA GPU and deploy the Pod. The image entrypoint starts TurboVNC on container port `5901`. Runpod
+assigns a public IP and external TCP port; find the mapping for container port `5901` in the Pod's **Connect**
+panel. Do not use Runpod's HTTPS proxy URL for this port because VNC is a raw TCP protocol.
+
+### Connect from macOS
+
+The DriveGuard image continues to run on Runpod; the Mac is only the VNC client. In the commands below, replace
+`PUBLIC_IP` and `EXTERNAL_PORT` with the TCP endpoint shown by Runpod.
+
+Using the VNC client built into macOS:
+
+```bash
+open "vnc://PUBLIC_IP:EXTERNAL_PORT"
+```
+
+Enter the `VNC_PASSWORD` configured on the Pod when prompted. Alternatively, install TurboVNC Viewer on the Mac
+and connect to `PUBLIC_IP:EXTERNAL_PORT`; TurboVNC Viewer is useful if macOS Screen Sharing has compatibility or
+performance problems. Stop the Pod when it is not in use to avoid GPU charges.
 
 ## Every day
 
@@ -104,17 +153,3 @@ If the models changed, also delete the old models volume first: `docker compose 
 
 The same setup can also be installed without Docker on a plain Ubuntu 22.04 machine: `bash scripts/install.sh all`
 (host steps 1 and the `host-up.sh` checks still apply).
-
-## macOS VNC smoke test
-
-Apple silicon can pull and run the published `linux/amd64` image through Docker Desktop emulation to smoke-test
-the VNC desktop. It does not build the image. This test uses software rendering; NVIDIA, VirtualGL acceleration,
-RViz performance and AWSIM must still be validated on an NVIDIA Linux host or Runpod.
-
-```bash
-make osx-up OSX_IMAGE=ghcr.io/your-org/driveguard:vnc-test
-open vnc://127.0.0.1:5901
-```
-
-The VNC port is bound only to localhost and authentication is disabled for this local smoke test. Stop and remove
-the test container with `make osx-down`.
