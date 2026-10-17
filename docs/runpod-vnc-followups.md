@@ -86,3 +86,9 @@ discovery remains functional and exposed `/clock`, lidar, GNSS, IMU, camera, and
 vehicle-status topics. The launcher change is in
 `scripts/launch/autoware_common.sh`; normal hosts remain strict about these
 network prerequisites.
+
+The full Autoware graph also needed an explicit CycloneDDS auto-participant
+range on the restricted pod. Without it, RViz repeatedly crashed with
+`Failed to find a free participant index for domain 0`; setting
+`ParticipantIndex=auto` and `MaxAutoParticipantIndex=99` in `cyclonedds.xml`
+allowed RViz to start alongside the Autoware components.
