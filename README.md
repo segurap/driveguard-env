@@ -82,10 +82,11 @@ Create a Runpod Pod or template with these settings:
 | Exposed port | `5901/tcp` (TCP, not HTTP) |
 | `ENABLE_VNC` | `1` |
 | `VNC_PASSWORD` | A non-empty secret; do not commit it |
-| `ENABLE_VIRTUALGL` | `1` |
+| `ENABLE_VIRTUALGL` | `0` (VNC attaches directly to the NVIDIA X display) |
 | `VNC_GEOMETRY` | Optional, for example `1920x1080` |
 
-Select an NVIDIA GPU and deploy the Pod. The image entrypoint starts TurboVNC on container port `5901`. Runpod
+Select an NVIDIA GPU and deploy the Pod. The image entrypoint starts an Xorg-backed VNC server on container port
+`5901`; AWSIM and RViz share the same NVIDIA-backed display and therefore appear together in the VNC desktop. Runpod
 assigns a public IP and external TCP port; find the mapping for container port `5901` in the Pod's **Connect**
 panel. Do not use Runpod's HTTPS proxy URL for this port because VNC is a raw TCP protocol.
 

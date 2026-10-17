@@ -49,7 +49,7 @@ ARG VIRTUALGL_VERSION=3.1
 
 RUN if [ "$INSTALL_VNC" = "1" ]; then \
     apt-get update && apt-get install -y --no-install-recommends \
-    dbus-x11 xauth xterm openbox \
+    dbus-x11 xauth xterm openbox x11vnc \
     xserver-xorg-core xserver-xorg-video-dummy \
     mesa-utils \
     libxv1 libxrender1 libxtst6 libxi6; \

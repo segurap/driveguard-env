@@ -45,7 +45,7 @@ services:
       - VNC_GEOMETRY=${VNC_GEOMETRY:-1920x1080}
       - VNC_DEPTH=${VNC_DEPTH:-24}
       - VNC_PASSWORD=${VNC_PASSWORD:-}
-      - DISPLAY=${DISPLAY:-:1}
+      - DISPLAY=${DISPLAY:-:0}
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
     volumes:

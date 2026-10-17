@@ -13,13 +13,9 @@ passwords, private keys, or other secrets in this file.
 - The tested Pod did not receive `ENABLE_VNC`, `ENABLE_VIRTUALGL`, `DISPLAY_NUM`, `VNC_PORT`,
   `VNC_GEOMETRY`, `VNC_DEPTH`, or `VNC_PASSWORD`. Consequently, it had no VNC session, X display,
   Openbox process, or listener on port 5901.
-- After supplying those variables manually, TurboVNC 3.1.1 rejected the entrypoint argument
-  `-localhost no` as an unrecognized option. In this version, `-localhost` is a flag that restricts
-  the listener to loopback; omitting it permits the Runpod TCP mapping. The checked-in entrypoint
-  therefore cannot currently start VNC successfully.
-- A manual VNC start used `/opt/TurboVNC/bin/xstartup.turbovnc` rather than the entrypoint-generated
-  `~/.vnc/xstartup`, so Openbox did not start. The build needs to install the startup file at the
-  TurboVNC 3.1.1-supported path or explicitly select the desired startup script.
+- The VNC entrypoint now uses `x11vnc` against the NVIDIA-backed Xorg display instead of creating a
+  second TurboVNC X server. This keeps AWSIM (Vulkan) and RViz on one visible desktop and avoids the
+  extra VirtualGL display-copy path.
 - The TurboVNC display renders with Mesa llvmpipe. `vglrun` fails with `Could not open display :0`
   because the Pod has no GPU-backed X server on display `:0` and no `VGL_DISPLAY` configuration.
   `nvidia-smi` and the NVIDIA device nodes work, but that alone does not provide accelerated OpenGL
@@ -44,14 +40,11 @@ passwords, private keys, or other secrets in this file.
 ## Build and template improvements
 
 - [ ] Make the VNC-specific image default to `ENABLE_VNC=1`; keep the standard image VNC-disabled.
-- [ ] Replace the invalid `-localhost no` argument with TurboVNC 3.1.1-compatible listener
-  configuration and cover it with an actual startup test.
-- [ ] Install/use the Openbox startup script under the filename expected by TurboVNC 3.1.1 and
-  verify that both Openbox and a terminal are visible after startup.
-- [ ] Configure and start a headless NVIDIA X server (or adopt a tested EGL-based approach), point
-  VirtualGL at it, and verify that `DISPLAY=:1 vglrun glxinfo -B` reports the NVIDIA GPU rather than
-  llvmpipe before considering RViz/AWSIM GPU acceleration supported. Derive the PCI bus ID from the
-  GPU assigned to the container; do not hard-code the bus ID observed on one Pod.
+- [x] Replace the separate TurboVNC display with an Xorg-backed `x11vnc` server so both GUI
+  applications share the NVIDIA display.
+- [ ] Cover the Xorg-backed VNC entrypoint with an actual image startup test.
+- [x] Configure and start a headless NVIDIA X server, derive the PCI bus ID from the assigned GPU,
+  and export that display directly through VNC.
 - [ ] Review TurboVNC authentication options and document the eight-character limitation if classic
   VNC authentication remains in use.
 - [ ] Install the small desktop dependencies needed to eliminate the Openbox PyXDG/menu and xterm
@@ -60,7 +53,7 @@ passwords, private keys, or other secrets in this file.
 - [ ] Keep `VNC_PASSWORD` runtime-only. Fail with a clear message when VNC is enabled without a
   password; never bake a password into an image or template committed to Git.
 - [ ] Add a container health check that verifies the X display and port 5901.
-- [ ] Add a maintained Runpod template with `5901/tcp`, `ENABLE_VNC=1`, `ENABLE_VIRTUALGL=1`, and
+- [ ] Add a maintained Runpod template with `5901/tcp`, `ENABLE_VNC=1`, `ENABLE_VIRTUALGL=0`, and
   the display/geometry defaults. Supply `VNC_PASSWORD` through a Runpod secret.
 - [ ] Decide whether direct TCP SSH is required in addition to Runpod's SSH proxy. If it is, install
   `openssh-server`, use public-key authentication only, explicitly choose the permitted user, bind
