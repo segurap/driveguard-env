@@ -104,6 +104,9 @@ Enter the `VNC_PASSWORD` configured on the Pod when prompted. Alternatively, ins
 and connect to `PUBLIC_IP:EXTERNAL_PORT`; TurboVNC Viewer is useful if macOS Screen Sharing has compatibility or
 performance problems. Stop the Pod when it is not in use to avoid GPU charges.
 
+Known image and Runpod-template follow-ups are tracked in
+[`docs/runpod-vnc-followups.md`](docs/runpod-vnc-followups.md).
+
 ## Every day
 
 ```bash
