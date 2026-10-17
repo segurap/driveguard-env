@@ -84,3 +84,12 @@ On the tested Pod, the working temporary configuration consisted of:
 - An xterm and GPU-backed RViz process left running in the VNC desktop.
 
 This state survives an SSH proxy disconnect but does not survive a Pod restart.
+
+### Preflight validation on the tested Pod
+
+`autoware_LTerm1` starts successfully when the RunPod-only missing `lo` multicast
+flag and hidden `net.core.rmem_max` sysctl are reported as warnings. ROS 2
+discovery remains functional and exposed `/clock`, lidar, GNSS, IMU, camera, and
+vehicle-status topics. The launcher change is in
+`scripts/launch/autoware_common.sh`; normal hosts remain strict about these
+network prerequisites.

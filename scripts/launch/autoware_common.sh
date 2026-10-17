@@ -15,8 +15,26 @@ preflight() {
     PREFLIGHT_FAILED=0
     echo "== Preflight =="
     nvidia-smi -L >/dev/null 2>&1 && ok "GPU visible" || fail "GPU not visible (NVML error)"
-    ip link show lo | grep -q MULTICAST && ok "lo multicast on" || fail "lo multicast off"
-    [ "$(cat /proc/sys/net/core/rmem_max)" = 2147483647 ] && ok "rmem_max set" || fail "rmem_max not set"
+    # RunPod containers may hide host networking controls: the loopback
+    # MULTICAST flag cannot be enabled from inside the pod (CAP_NET_ADMIN is
+    # unavailable). Keep this strict on normal hosts, but allow the pod case.
+    if ip link show lo | grep -q MULTICAST; then
+        ok "lo multicast on"
+    elif [ ! -e /proc/sys/net/core/rmem_max ]; then
+        printf '  \e[33mWARN\e[0m  lo multicast unavailable in this container\n'
+    else
+        fail "lo multicast off"
+    fi
+    if [ ! -r /proc/sys/net/core/rmem_max ]; then
+        # Some container runtimes (including Runpod's Pod runtime) hide this
+        # host-level sysctl from the container. Continue with the kernel's
+        # socket-buffer defaults; DDS can still validate them at startup.
+        printf '  \e[33mWARN\e[0m  rmem_max unavailable in this container; using kernel defaults\n'
+    elif [ "$(cat /proc/sys/net/core/rmem_max)" = 2147483647 ]; then
+        ok "rmem_max set"
+    else
+        fail "rmem_max not set"
+    fi
     if [ -z "$DISPLAY" ]; then
         fail "no X display shared into the container"
     elif xdpyinfo >/dev/null 2>&1; then
