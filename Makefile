@@ -6,7 +6,7 @@ ECR_VNC_IMAGE ?= public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest
 AWS_REGION ?= us-east-2
 AWS_PROFILE ?= driveguard
 REPO_BRANCH ?= main
-AWS_PROFILE_ARGS = $(if $(strip $(AWS_PROFILE)),--profile "$(AWS_PROFILE)")
+AWS_CLI = $(if $(strip $(AWS_PROFILE)),aws --profile "$(AWS_PROFILE)",env -u AWS_PROFILE aws)
 AWS_ACCOUNT_ID ?=
 ECR_REPOSITORY ?= driveguard-env
 PUBLIC_ECR_ALIAS ?= n7n3k6p6
@@ -16,7 +16,7 @@ PUSH_IMAGE ?=
 
 export AWS_PROFILE REPO_BRANCH
 
-.PHONY: help check check-native-builder check-vnc build build-standard build-vnc build-all run-standard run-vnc aws-login aws-whoami ecr-login push-vnc push-vnc-public push-vnc-ecr prepare-git-token launch-aws-builder
+.PHONY: help check check-native-builder check-vnc build build-standard build-vnc build-all run-standard run-vnc aws-login aws-whoami ecr-login push-vnc push-vnc-public push-vnc-public-existing push-vnc-ecr prepare-git-token launch-aws-builder
 
 help:
 	@printf '%s\n' \
@@ -87,19 +87,19 @@ run-vnc:
 	VNC_PASSWORD="$(VNC_PASSWORD)" $(COMPOSE) --profile vnc up -d driveguard-vnc
 
 aws-login:
-	aws login $(AWS_PROFILE_ARGS) --region "$(AWS_REGION)"
+	$(AWS_CLI) login --region "$(AWS_REGION)"
 
 aws-whoami:
-	aws sts get-caller-identity $(AWS_PROFILE_ARGS) --region "$(AWS_REGION)"
+	$(AWS_CLI) sts get-caller-identity --region "$(AWS_REGION)"
 
 ecr-login:
 	@test -n "$(AWS_ACCOUNT_ID)" || { echo 'Set AWS_ACCOUNT_ID, or use: AWS_ACCOUNT_ID=$$(aws sts get-caller-identity --query Account --output text)'; exit 2; }
-	aws ecr get-login-password $(AWS_PROFILE_ARGS) --region "$(AWS_REGION)" | docker login --username AWS --password-stdin "$(AWS_ACCOUNT_ID).dkr.ecr.$(AWS_REGION).amazonaws.com"
+	set -o pipefail; $(AWS_CLI) ecr get-login-password --region "$(AWS_REGION)" | docker login --username AWS --password-stdin "$(AWS_ACCOUNT_ID).dkr.ecr.$(AWS_REGION).amazonaws.com"
 
 push-vnc-ecr: build-vnc ecr-login
 	@test -n "$(AWS_ACCOUNT_ID)" || { echo 'Set AWS_ACCOUNT_ID'; exit 2; }
-	aws ecr describe-repositories $(AWS_PROFILE_ARGS) --repository-names "$(ECR_REPOSITORY)" --region "$(AWS_REGION)" >/dev/null 2>&1 || \
-		aws ecr create-repository $(AWS_PROFILE_ARGS) --repository-name "$(ECR_REPOSITORY)" --region "$(AWS_REGION)" >/dev/null
+	$(AWS_CLI) ecr describe-repositories --repository-names "$(ECR_REPOSITORY)" --region "$(AWS_REGION)" >/dev/null 2>&1 || \
+		$(AWS_CLI) ecr create-repository --repository-name "$(ECR_REPOSITORY)" --region "$(AWS_REGION)" >/dev/null
 	docker tag "$(VNC_IMAGE)" "$(AWS_ACCOUNT_ID).dkr.ecr.$(AWS_REGION).amazonaws.com/$(ECR_REPOSITORY):vnc-latest"
 	docker push "$(AWS_ACCOUNT_ID).dkr.ecr.$(AWS_REGION).amazonaws.com/$(ECR_REPOSITORY):vnc-latest"
 
@@ -117,7 +117,10 @@ push-vnc:
 	docker tag "$(VNC_IMAGE)" "$(PUSH_IMAGE)"
 	docker push "$(PUSH_IMAGE)"
 
-push-vnc-public: build-vnc
-	aws ecr-public get-login-password $(AWS_PROFILE_ARGS) --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
+push-vnc-public: build-vnc push-vnc-public-existing
+
+push-vnc-public-existing:
+	docker image inspect "$(VNC_IMAGE)" >/dev/null
+	set -o pipefail; $(AWS_CLI) ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
 	docker tag "$(VNC_IMAGE)" "public.ecr.aws/$(PUBLIC_ECR_ALIAS)/$(ECR_REPOSITORY):vnc-latest"
 	docker push "public.ecr.aws/$(PUBLIC_ECR_ALIAS)/$(ECR_REPOSITORY):vnc-latest"

@@ -181,7 +181,7 @@ make build-vnc
 
 if [ "\$ECR_PUSH" = "1" ]; then
     if [ "\$ECR_DESTINATION" = "public" ]; then
-        make push-vnc-public \
+        make push-vnc-public-existing \
             AWS_PROFILE= \
             ECR_REPOSITORY="\$ECR_REPOSITORY" \
             PUBLIC_ECR_ALIAS="\$PUBLIC_ECR_ALIAS"
