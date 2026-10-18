@@ -47,6 +47,7 @@ help:
 
 check:
 	bash -n scripts/start_vnc_optional.sh
+	bash -n scripts/ensure_nvidia_xorg.sh
 	bash -n scripts/aws/launch-build-instance.sh
 	bash -n scripts/aws/publish-git-token-to-ssm.sh
 	bash -n scripts/launch/autoware_common.sh

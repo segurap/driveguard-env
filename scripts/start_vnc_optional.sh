@@ -29,6 +29,7 @@ fi
 # X server and keeps AWSIM (Vulkan) and RViz on the same visible desktop.
 command -v x11vnc >/dev/null
 command -v Xorg >/dev/null
+command -v xrandr >/dev/null
 
 # Create runtime dirs
 mkdir -p /tmp/.X11-unix
@@ -39,6 +40,9 @@ VNC_HOME="/home/dev"
 install -d -m 700 "${VNC_HOME}/.vnc"
 
 if ! xdpyinfo -display "${DISPLAY}" >/dev/null 2>&1; then
+  # Runpod exposes GPU compute libraries but may omit the Xorg driver module.
+  # Install only display modules matching the assigned host driver version.
+  /usr/local/bin/ensure_nvidia_xorg.sh
   GPU_BUS_ID="$(nvidia-smi --query-gpu=pci.bus_id --format=csv,noheader | head -n1 | tr -d ' ')"
   GPU_BUS_HEX="${GPU_BUS_ID#*:}"
   GPU_BUS_HEX="${GPU_BUS_HEX%%:*}"
@@ -50,8 +54,6 @@ Section "ServerLayout"
 EndSection
 Section "Module"
     Load "glx"
-    ModulePath "/usr/lib/x86_64-linux-gnu/nvidia/xorg"
-    ModulePath "/usr/lib/xorg/modules"
 EndSection
 Section "Device"
     Identifier "Device0"
@@ -82,9 +84,17 @@ xdpyinfo -display "${DISPLAY}" >/dev/null 2>&1 || {
   exit 1
 }
 
+# Xorg's virtual framebuffer size alone does not select the output mode. A
+# default 1024x768 mode leaves the desktop centered inside a 1920x1080 VNC view.
+CONNECTED_OUTPUT="$(xrandr --display "${DISPLAY}" --query | awk '$2 == "connected" {print $1; exit}')"
+if [ -n "${CONNECTED_OUTPUT}" ]; then
+  xrandr --display "${DISPLAY}" --output "${CONNECTED_OUTPUT}" --mode "${GEOMETRY}" || \
+    echo "Warning: could not set ${CONNECTED_OUTPUT} to ${GEOMETRY}" >&2
+fi
+
 # Start the desktop on the same display that VNC exports.
-sudo -n -u dev env DISPLAY="${DISPLAY}" dbus-launch --exit-with-session openbox-session \
-  >"${VNC_HOME}/.vnc/openbox.log" 2>&1 &
+sudo -n -u dev env DISPLAY="${DISPLAY}" dbus-launch --exit-with-session startxfce4 \
+  >"${VNC_HOME}/.vnc/xfce.log" 2>&1 &
 
 if [ -z "$VNC_SECURITY_TYPES" ]; then
   if [ -z "$VNC_PASSWORD" ]; then

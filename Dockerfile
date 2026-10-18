@@ -49,11 +49,11 @@ ARG DEFAULT_ENABLE_VNC=0
 ARG TURBOVNC_VERSION=3.1.1
 ARG VIRTUALGL_VERSION=3.1
 
-RUN if [ "$INSTALL_VNC" = "1" ]; then \
+RUN set -e; if [ "$INSTALL_VNC" = "1" ]; then \
     apt-get update && apt-get install -y --no-install-recommends \
-    dbus-x11 xauth xterm openbox x11vnc \
+    dbus-x11 xauth xterm xfce4 xfce4-terminal x11vnc x11-xserver-utils \
     python3-xdg xdg-utils fonts-dejavu fonts-liberation xfonts-base \
-    xserver-xorg-core xserver-xorg-video-dummy \
+    xserver-xorg-core \
     mesa-utils \
     libxv1 libxrender1 libxtst6 libxi6; \
     cd /tmp; \
@@ -77,8 +77,10 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD bash -c 'if [ "${ENABLE_VNC:-0}" != "1" ]; then exit 0; fi; xdpyinfo -display "${DISPLAY:-:0}" >/dev/null 2>&1 && (exec 3<>/dev/tcp/127.0.0.1/${VNC_PORT:-5901})'
 
 COPY scripts/start_vnc_optional.sh /tmp/start_vnc_optional.sh
+COPY scripts/ensure_nvidia_xorg.sh /tmp/ensure_nvidia_xorg.sh
 RUN install -m 0755 /tmp/start_vnc_optional.sh /usr/local/bin/start_vnc_optional.sh \
-    && rm -f /tmp/start_vnc_optional.sh
+    && install -m 0755 /tmp/ensure_nvidia_xorg.sh /usr/local/bin/ensure_nvidia_xorg.sh \
+    && rm -f /tmp/start_vnc_optional.sh /tmp/ensure_nvidia_xorg.sh
 
 USER dev
 ENTRYPOINT ["/usr/local/bin/start_vnc_optional.sh"]

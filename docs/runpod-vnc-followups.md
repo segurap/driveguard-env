@@ -1,5 +1,21 @@
 # Runpod VNC image follow-ups
 
+## 2026-10-18 live Pod findings incorporated in the next image
+
+- XFCE provides a more usable desktop than Openbox in TurboVNC Viewer. The Xorg output mode must be set with
+  `xrandr`; declaring a 1920x1080 virtual framebuffer alone left a 1024x768 desktop centered in it.
+- Runpod exposed the A40 and NVIDIA 595.91.07 compute/GL libraries but omitted `nvidia_drv.so` and the matching
+  Xorg GLX server extension. The VNC entrypoint now obtains only those display files from NVIDIA for the host
+  driver version. This is a runtime download, so it does not rebuild Autoware/AWSIM layers.
+- The AWSIM sensor kit launched an unnecessary physical Velodyne/Nebula UDP driver with broadcast host IP,
+  producing a configuration error. `autoware_LTerm2` now disables that hardware connection and uses loopback,
+  while retaining AWSIM's simulated lidar and Autoware's point-cloud preprocessing.
+- Later, AWSIM's RobotecGPULidar hit an unrecoverable `Resource temporarily unavailable` error and stopped
+  publishing simulated lidar. This made autonomous mode unavailable despite a set route. The hardware-driver
+  change above is **not** a proven fix for this separate AWSIM failure; AWSIM must be restarted after it occurs.
+
+The remainder of this file records the earlier Pod investigation and may describe its older Openbox workaround.
+
 These notes record gaps found while testing
 `public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest` on Runpod on 2026-10-16. Do not put runtime
 passwords, private keys, or other secrets in this file.

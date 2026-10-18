@@ -97,9 +97,16 @@ or Runpod with an NVIDIA GPU.
 
 The VNC image defaults to `ENABLE_VNC=1`; the standard image keeps VNC disabled. Classic VNC authentication
 accepts at most eight characters, so the entrypoint rejects longer passwords instead of silently truncating them.
+The VNC desktop uses XFCE. If Runpod does not mount NVIDIA's Xorg module, the first VNC start downloads only the
+display files matching the host driver from NVIDIA; allow outbound access to `download.nvidia.com` for that start.
+The configured output mode is set to `VNC_GEOMETRY` (default `1920x1080`), not just the virtual framebuffer size.
 The VNC service has a health check for the X display and TCP port 5901. Set `VNC_START_APPS=1` to start RViz
 automatically. Set `VNC_START_AWSIM=1` only when AWSIM should start with the container; otherwise launch it with
 `autoware_LTerm1`. Autoware must still be launched only after AWSIM has loaded its scene and is publishing sensors.
+`autoware_LTerm2` disables the AWSIM sensor kit's unused physical Velodyne/Nebula UDP driver before launching
+Autoware. It does **not** disable AWSIM's simulated lidar or Autoware's point-cloud preprocessing. If AWSIM's
+RobotecGPULidar reports an unrecoverable error and stops publishing, AWSIM itself must be restarted; disabling
+the unused hardware driver does not prevent that separate simulator failure.
 
 The VNC packages are installed after the shared Autoware/AWSIM layers. Build the standard image first with
 `make build`, then `make build-vnc`; Docker reuses the expensive core layers and only adds the VNC-specific tail.
