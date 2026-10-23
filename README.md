@@ -160,6 +160,10 @@ autoware_LTerm2                      # terminal 2: Autoware (waits for AWSIM)
 The first Autoware launch builds TensorRT engines for your GPU (a few minutes). They're kept in the
 `autoware_data` volume, so later launches are fast.
 
+For an unattended cloud run using the same image without VNC, see
+[`docs/headless-run.md`](docs/headless-run.md). It starts a GPU-backed virtual
+display without XFCE or a VNC server and records AWSIM camera video or images.
+
 DriveGuard code goes in `./src` on the host. It appears in the container as `~/driveguard_ws/src`.
 
 ## What's pinned

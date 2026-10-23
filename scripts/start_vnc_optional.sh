@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ENABLE_VNC="${ENABLE_VNC:-0}"
+ENABLE_HEADLESS_DISPLAY="${ENABLE_HEADLESS_DISPLAY:-0}"
 ENABLE_VIRTUALGL="${ENABLE_VIRTUALGL:-0}"
 VNC_PORT="${VNC_PORT:-5901}"
 DISPLAY_NUM="${DISPLAY_NUM:-0}"
@@ -21,15 +22,17 @@ if [ ${#CMD[@]} -eq 0 ]; then
   CMD=("sleep" "infinity")
 fi
 
-if [ "$ENABLE_VNC" != "1" ]; then
+if [ "$ENABLE_VNC" != "1" ] && [ "$ENABLE_HEADLESS_DISPLAY" != "1" ]; then
   exec "${CMD[@]}"
 fi
 
 # VNC is attached to the NVIDIA-backed Xorg display. This avoids a second
 # X server and keeps AWSIM (Vulkan) and RViz on the same visible desktop.
-command -v x11vnc >/dev/null
 command -v Xorg >/dev/null
 command -v xrandr >/dev/null
+if [ "$ENABLE_VNC" = "1" ]; then
+  command -v x11vnc >/dev/null
+fi
 
 # Create runtime dirs
 mkdir -p /tmp/.X11-unix
@@ -71,13 +74,31 @@ Section "Screen"
     EndSubSection
 EndSection
 EOF
-  sudo -n Xorg "${DISPLAY}" -config "${VNC_HOME}/.vnc/xorg-nvidia.conf" \
-    -noreset -nolisten tcp -novtswitch -sharevts -ac \
-    -logfile "${VNC_HOME}/.vnc/Xorg${DISPLAY_NUM}.log" >/dev/null 2>&1 &
-  for _ in $(seq 1 30); do
-    xdpyinfo -display "${DISPLAY}" >/dev/null 2>&1 && break
-    sleep 1
-  done
+  start_xorg() {
+    sudo -n Xorg "${DISPLAY}" -config "${VNC_HOME}/.vnc/xorg-nvidia.conf" \
+      -noreset -nolisten tcp -novtswitch -sharevts -ac \
+      -logfile "${VNC_HOME}/.vnc/Xorg${DISPLAY_NUM}.log" >/dev/null 2>&1 &
+    XORG_PID=$!
+  }
+  wait_for_xorg() {
+    for _ in $(seq 1 30); do
+      xdpyinfo -display "${DISPLAY}" >/dev/null 2>&1 && return 0
+      kill -0 "${XORG_PID}" 2>/dev/null || return 1
+      sleep 1
+    done
+    return 1
+  }
+
+  start_xorg
+  if ! wait_for_xorg && grep -q 'Failed to acquire modesetting permission' \
+    "${VNC_HOME}/.vnc/Xorg${DISPLAY_NUM}.log"; then
+    # Some Runpod hosts deny container access to /dev/dri. NVIDIA Xorg can
+    # still provide a GPU-backed virtual display without scanout.
+    sed -i '/Option "AllowEmptyInitialConfiguration" "True"/a\    Option "UseDisplayDevice" "None"' \
+      "${VNC_HOME}/.vnc/xorg-nvidia.conf"
+    start_xorg
+    wait_for_xorg || true
+  fi
 fi
 xdpyinfo -display "${DISPLAY}" >/dev/null 2>&1 || {
   echo "X display ${DISPLAY} did not become available" >&2
@@ -92,55 +113,55 @@ if [ -n "${CONNECTED_OUTPUT}" ]; then
     echo "Warning: could not set ${CONNECTED_OUTPUT} to ${GEOMETRY}" >&2
 fi
 
-# Start the desktop on the same display that VNC exports.
-sudo -n -u dev env DISPLAY="${DISPLAY}" dbus-launch --exit-with-session startxfce4 \
-  >"${VNC_HOME}/.vnc/xfce.log" 2>&1 &
+VNC_PID=""
+if [ "$ENABLE_VNC" = "1" ]; then
+  # The desktop and VNC server are optional consumers of the same X display.
+  sudo -n -u dev env DISPLAY="${DISPLAY}" dbus-launch --exit-with-session startxfce4 \
+    >"${VNC_HOME}/.vnc/xfce.log" 2>&1 &
 
-if [ -z "$VNC_SECURITY_TYPES" ]; then
-  if [ -z "$VNC_PASSWORD" ]; then
-    echo "VNC_PASSWORD is required when VNC is enabled." >&2
+  if [ -z "$VNC_SECURITY_TYPES" ]; then
+    if [ -z "$VNC_PASSWORD" ]; then
+      echo "VNC_PASSWORD is required when VNC is enabled." >&2
+      exit 1
+    fi
+    if [ "${#VNC_PASSWORD}" -gt 8 ]; then
+      echo "VNC_PASSWORD must be eight characters or fewer with classic VNC authentication." >&2
+      exit 1
+    fi
+    umask 077
+    printf '%s\n' "$VNC_PASSWORD" | vncpasswd -f > "${VNC_HOME}/.vnc/passwd"
+    unset VNC_PASSWORD
+  else
+    echo "VNC_SECURITY_TYPES is not supported by this x11vnc configuration; unset it and provide VNC_PASSWORD." >&2
     exit 1
   fi
-  if [ "${#VNC_PASSWORD}" -gt 8 ]; then
-    echo "VNC_PASSWORD must be eight characters or fewer with classic VNC authentication." >&2
-    exit 1
+
+  # Export the existing Xorg framebuffer over VNC.
+  X11VNC_ARGS=(
+    -display "${DISPLAY}"
+    -rfbport "${VNC_PORT}"
+    -forever -shared -noxdamage -noshm
+    -rfbauth "${VNC_HOME}/.vnc/passwd"
+  )
+  x11vnc "${X11VNC_ARGS[@]}" >"${VNC_HOME}/.vnc/x11vnc.log" 2>&1 &
+  VNC_PID=$!
+
+  if [ "$VNC_START_APPS" = "1" ]; then
+    echo "Starting RViz in the VNC desktop (AWSIM remains explicit because it must be started before Autoware)..."
+    sudo -n -u dev env DISPLAY="${DISPLAY}" bash -lc \
+      'source /opt/ros/humble/setup.bash; source /home/dev/autoware/install/setup.bash; exec rviz2' \
+      >"${VNC_HOME}/.vnc/rviz.log" 2>&1 &
   fi
-  umask 077
-  printf '%s\n' "$VNC_PASSWORD" | vncpasswd -f > "${VNC_HOME}/.vnc/passwd"
-  unset VNC_PASSWORD
-else
-  echo "VNC_SECURITY_TYPES is not supported by this x11vnc configuration; unset it and provide VNC_PASSWORD." >&2
-  exit 1
-fi
-
-# Export the existing Xorg framebuffer over VNC. x11vnc does not create a
-# second display, so all GUI applications share this same desktop.
-X11VNC_ARGS=(
-  -display "${DISPLAY}"
-  -rfbport "${VNC_PORT}"
-  -forever -shared -noxdamage -noshm
-)
-if [ -f "${VNC_HOME}/.vnc/passwd" ]; then
-  X11VNC_ARGS+=( -rfbauth "${VNC_HOME}/.vnc/passwd" )
-fi
-x11vnc "${X11VNC_ARGS[@]}" >"${VNC_HOME}/.vnc/x11vnc.log" 2>&1 &
-VNC_PID=$!
-
-if [ "$VNC_START_APPS" = "1" ]; then
-  echo "Starting RViz in the VNC desktop (AWSIM remains explicit because it must be started before Autoware)..."
-  sudo -n -u dev env DISPLAY="${DISPLAY}" bash -lc \
-    'source /opt/ros/humble/setup.bash; source /home/dev/autoware/install/setup.bash; exec rviz2' \
-    >"${VNC_HOME}/.vnc/rviz.log" 2>&1 &
 fi
 
 if [ "$VNC_START_AWSIM" = "1" ]; then
   AWSIM_BIN="/home/dev/awsim/AWSIM-Demo-Lightweight/AWSIM-Demo-Lightweight.x86_64"
   if [ ! -x "$AWSIM_BIN" ]; then
     echo "VNC_START_AWSIM=1 but AWSIM is not installed: $AWSIM_BIN" >&2
-    kill "${VNC_PID}" 2>/dev/null || true
+    [ -z "$VNC_PID" ] || kill "$VNC_PID" 2>/dev/null || true
     exit 1
   fi
-  echo "Starting AWSIM in the VNC desktop..."
+  echo "Starting AWSIM on the NVIDIA X display..."
   sudo -n -u dev env DISPLAY="${DISPLAY}" bash -lc \
     'cd /home/dev/awsim/AWSIM-Demo-Lightweight && exec env __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only ./AWSIM-Demo-Lightweight.x86_64' \
     >"${VNC_HOME}/.vnc/awsim.log" 2>&1 &
@@ -162,5 +183,5 @@ RUN_CMD=(
 export VGL_DISPLAY="${DISPLAY}"
 "${RUN_CMD[@]}"
 status=$?
-kill "${VNC_PID}" 2>/dev/null || true
+[ -z "$VNC_PID" ] || kill "$VNC_PID" 2>/dev/null || true
 exit "$status"

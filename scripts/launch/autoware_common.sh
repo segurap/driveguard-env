@@ -3,6 +3,16 @@
 
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export CYCLONEDDS_URI=file://$HOME/cyclonedds.xml
+# Keep OpenMP and BLAS thread pools bounded on GPU Pods. Their visible CPU
+# count can greatly exceed the cgroup CPU quota, exhausting the task limit
+# when AWSIM, TensorRT, and Autoware run together.
+export OMP_NUM_THREADS=4
+export OMP_THREAD_LIMIT=8
+export OMP_DYNAMIC=FALSE
+export OMP_MAX_ACTIVE_LEVELS=1
+export OPENBLAS_NUM_THREADS=4
+export MKL_NUM_THREADS=4
+export NUMEXPR_NUM_THREADS=4
 export LD_LIBRARY_PATH="/usr/local/cuda/lib64:${LD_LIBRARY_PATH}"
 export LD_LIBRARY_PATH="/opt/acados/lib:${LD_LIBRARY_PATH}"
 source /opt/ros/humble/setup.bash
