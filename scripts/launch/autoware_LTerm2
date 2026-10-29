@@ -12,6 +12,24 @@ if pgrep -f e2e_simulator.launch.xml >/dev/null; then
     echo "Autoware is already running. Not starting a second one."
     exit 1
 fi
+
+# AWSIM publishes pointcloud_raw_ex directly. Its sensor kit still defaults to
+# starting the physical Velodyne/Nebula UDP driver, which fails on Runpod's
+# broadcast address and is not needed for simulated point-cloud processing.
+LIDAR_LAUNCH="$(readlink -f "$HOME/autoware/install/awsim_sensor_kit_launch/share/awsim_sensor_kit_launch/launch/lidar.launch.xml")"
+[ -f "$LIDAR_LAUNCH" ] || { echo "AWSIM lidar launch file missing: $LIDAR_LAUNCH" >&2; exit 1; }
+if grep -q 'name="launch_driver" default="true"' "$LIDAR_LAUNCH"; then
+    sed -i 's/name="launch_driver" default="true"/name="launch_driver" default="false"/' "$LIDAR_LAUNCH"
+fi
+if grep -q 'name="host_ip" default="255.255.255.255"' "$LIDAR_LAUNCH"; then
+    sed -i 's/name="host_ip" default="255.255.255.255"/name="host_ip" default="127.0.0.1"/' "$LIDAR_LAUNCH"
+fi
+grep -q 'name="launch_driver" default="false"' "$LIDAR_LAUNCH" || {
+    echo "Could not disable AWSIM's physical lidar driver" >&2; exit 1;
+}
+grep -q 'name="host_ip" default="127.0.0.1"' "$LIDAR_LAUNCH" || {
+    echo "Could not set AWSIM lidar host address to loopback" >&2; exit 1;
+}
 [ -f "$MAP/lanelet2_map.osm" ] || { echo "Map missing: $MAP"; exit 1; }
 [ -f "$CENTERPOINT" ] || { echo "CenterPoint v3.0 model missing (run: bash ~/driveguard-env/scripts/install.sh sim)"; exit 1; }
 
