@@ -1,5 +1,6 @@
 # Run from the driveguard-env folder. host/build.sh writes .env (your UID/GID) and builds the image.
 services:
+  # Original: dedicated server / local workstation with host X server
   driveguard:
     build:
       context: .
@@ -8,20 +9,56 @@ services:
         USER_GID: ${HOST_GID:-1000}
     image: driveguard-dev:latest
     container_name: driveguard-dev
-    runtime: nvidia            # needs NVIDIA Container Toolkit configured for Docker (README, one-time setup)
-    network_mode: host         # ROS 2 / CycloneDDS over loopback, same as the reference setup
+    runtime: nvidia # needs NVIDIA Container Toolkit configured for Docker (README, one-time setup)
+    network_mode: host # ROS 2 / CycloneDDS over loopback, same as the reference setup
     ipc: host
     environment:
       - DISPLAY=${DISPLAY:-:0}
       - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=all   # includes graphics, which AWSIM (Unity/Vulkan) needs
+      - NVIDIA_DRIVER_CAPABILITIES=all # includes graphics, which AWSIM (Unity/Vulkan) needs
     volumes:
-      - /tmp/.X11-unix:/tmp/.X11-unix   # host X display for AWSIM and RViz
-      - ./src:/home/dev/driveguard_ws/src   # DriveGuard code stays on the host
-      - autoware_data:/home/dev/autoware_data   # models + TensorRT engines survive container rebuilds
+      - /tmp/.X11-unix:/tmp/.X11-unix # host X display for AWSIM and RViz
+      - ./src:/home/dev/driveguard_ws/src # DriveGuard code stays on the host
+      - autoware_data:/home/dev/autoware_data # models + TensorRT engines survive container rebuilds
     stdin_open: true
     tty: true
     restart: unless-stopped
+
+  # Optional: Runpod-friendly VNC path (builds a separate image tag)
+  driveguard-vnc:
+    build:
+      context: .
+      args:
+        USER_UID: ${HOST_UID:-1000}
+        USER_GID: ${HOST_GID:-1000}
+        INSTALL_VNC: 1
+        DEFAULT_ENABLE_VNC: 1
+    image: driveguard-dev-vnc:latest
+    entrypoint: [ "/usr/local/bin/start_vnc_optional.sh" ]
+    container_name: driveguard-dev-vnc
+    runtime: nvidia
+    ipc: host
+    ports:
+      - "${VNC_PORT_HOST:-5901}:5901/tcp"
+    environment:
+      - ENABLE_VNC=1
+      - VNC_PORT=5901
+      - VNC_GEOMETRY=${VNC_GEOMETRY:-1920x1080}
+      - VNC_DEPTH=${VNC_DEPTH:-24}
+      - VNC_PASSWORD=${VNC_PASSWORD:-}
+      - DISPLAY=${DISPLAY:-:0}
+      - VNC_START_APPS=${VNC_START_APPS:-0}
+      - VNC_START_AWSIM=${VNC_START_AWSIM:-0}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+    volumes:
+      - ./src:/home/dev/driveguard_ws/src # DriveGuard code stays on the host
+      - autoware_data:/home/dev/autoware_data # models + TensorRT engines survive container rebuilds
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+    command: [ "sleep", "infinity" ]
+    profiles: ["vnc"]
 
 volumes:
   autoware_data:

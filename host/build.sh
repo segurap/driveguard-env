@@ -26,7 +26,7 @@ ok "wrote .env (UID $(id -u), GID $(id -g))"
 
 echo
 echo "== Building driveguard-dev image (first build about 2 hours) =="
-$DOCKER compose build
-$DOCKER compose up -d
+$DOCKER compose --profile standard build driveguard
+$DOCKER compose --profile standard up -d driveguard
 echo
 echo "Done. Next: bash host/host-up.sh   then   docker exec -it driveguard-dev bash"
