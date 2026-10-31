@@ -25,3 +25,11 @@ Same core change as upstream PR autowarefoundation/autoware_core#1410 (open sinc
 uses the default 1.0 s stale timeout, so any gap just over 1 s marks them STALE. Autoware's own
 `autoware-carla.yaml` sets `timeout: 3.0` on these units; this patch does the same for the main graph (used by
 AWSIM). Cause of ~30% of drops.
+
+## launcher/autoware_launch/0002-driveguard-lidar-input.patch
+
+Not a bug fix, DriveGuard's LiDAR fault injection needs it. Autoware's sensor kit has AWSIM's LiDAR topic
+(`/sensing/lidar/top/pointcloud_raw_ex`) written into the launch file, so there was no way to put DriveGuard's relay
+in between. With this patch Autoware reads the topic named in the `DRIVEGUARD_LIDAR_INPUT` environment variable
+when it's set (the scenario runner sets it for LiDAR fault runs). When it isn't set, Autoware works exactly like
+before. Keep it as long as DriveGuard injects LiDAR faults.
