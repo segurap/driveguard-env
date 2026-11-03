@@ -1,0 +1,152 @@
+{
+  "tcp_domain": 42,
+  "local_domain": 43,
+  "source": "Observed Windows AWSIM graph; windows-wsl-dds-20261101T030557303854Z/topics.json; local_topic remaps generated from config/dds/relay-inventory.json v1 for the P1-07 pass-through relay",
+  "routes": [
+    {
+      "topic": "/driveguard/ground_truth",
+      "type": "std_msgs/msg/String",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 10
+    },
+    {
+      "topic": "/clock",
+      "type": "rosgraph_msgs/msg/Clock",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/sensing/lidar/top/pointcloud_raw",
+      "type": "sensor_msgs/msg/PointCloud2",
+      "direction": "to_local",
+      "reliable": false,
+      "depth": 5,
+      "local_topic": "/driveguard/relay/sensing/lidar/top/pointcloud_raw"
+    },
+    {
+      "topic": "/sensing/lidar/top/pointcloud_raw_ex",
+      "type": "sensor_msgs/msg/PointCloud2",
+      "direction": "to_local",
+      "reliable": false,
+      "depth": 5,
+      "local_topic": "/driveguard/relay/sensing/lidar/top/pointcloud_raw_ex"
+    },
+    {
+      "topic": "/sensing/camera/traffic_light/camera_info",
+      "type": "sensor_msgs/msg/CameraInfo",
+      "direction": "to_local",
+      "reliable": false,
+      "depth": 1
+    },
+    {
+      "topic": "/sensing/camera/traffic_light/image_raw",
+      "type": "sensor_msgs/msg/Image",
+      "direction": "to_local",
+      "reliable": false,
+      "depth": 1
+    },
+    {
+      "topic": "/sensing/gnss/pose",
+      "type": "geometry_msgs/msg/PoseStamped",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1,
+      "local_topic": "/driveguard/relay/sensing/gnss/pose"
+    },
+    {
+      "topic": "/sensing/gnss/pose_with_covariance",
+      "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1,
+      "local_topic": "/driveguard/relay/sensing/gnss/pose_with_covariance"
+    },
+    {
+      "topic": "/sensing/imu/tamagawa/imu_raw",
+      "type": "sensor_msgs/msg/Imu",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1000,
+      "local_topic": "/driveguard/relay/sensing/imu/tamagawa/imu_raw"
+    },
+    {
+      "topic": "/vehicle/status/control_mode",
+      "type": "autoware_vehicle_msgs/msg/ControlModeReport",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/vehicle/status/gear_status",
+      "type": "autoware_vehicle_msgs/msg/GearReport",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/vehicle/status/hazard_lights_status",
+      "type": "autoware_vehicle_msgs/msg/HazardLightsReport",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/vehicle/status/steering_status",
+      "type": "autoware_vehicle_msgs/msg/SteeringReport",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/vehicle/status/turn_indicators_status",
+      "type": "autoware_vehicle_msgs/msg/TurnIndicatorsReport",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/vehicle/status/velocity_status",
+      "type": "autoware_vehicle_msgs/msg/VelocityReport",
+      "direction": "to_local",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/control/command/control_cmd",
+      "type": "autoware_control_msgs/msg/Control",
+      "direction": "to_simulator",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/control/command/emergency_cmd",
+      "type": "tier4_vehicle_msgs/msg/VehicleEmergencyStamped",
+      "direction": "to_simulator",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/control/command/gear_cmd",
+      "type": "autoware_vehicle_msgs/msg/GearCommand",
+      "direction": "to_simulator",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/control/command/hazard_lights_cmd",
+      "type": "autoware_vehicle_msgs/msg/HazardLightsCommand",
+      "direction": "to_simulator",
+      "reliable": true,
+      "depth": 1
+    },
+    {
+      "topic": "/control/command/turn_indicators_cmd",
+      "type": "autoware_vehicle_msgs/msg/TurnIndicatorsCommand",
+      "direction": "to_simulator",
+      "reliable": true,
+      "depth": 1
+    }
+  ]
+}

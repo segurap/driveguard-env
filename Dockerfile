@@ -33,7 +33,10 @@ RUN bash ${ENV_DIR}/scripts/install.sh deps
 COPY --chown=dev:dev autoware.lock.repos ${ENV_DIR}/autoware.lock.repos
 COPY --chown=dev:dev patches ${ENV_DIR}/patches
 RUN bash ${ENV_DIR}/scripts/install.sh source
-RUN bash ${ENV_DIR}/scripts/install.sh build
+ARG DRIVEGUARD_BUILD_WORKERS=8
+ARG DRIVEGUARD_BUILD_JOBS=4
+RUN DRIVEGUARD_BUILD_WORKERS=${DRIVEGUARD_BUILD_WORKERS} DRIVEGUARD_BUILD_JOBS=${DRIVEGUARD_BUILD_JOBS} \
+    bash ${ENV_DIR}/scripts/install.sh build
 
 RUN bash ${ENV_DIR}/scripts/install.sh sim
 

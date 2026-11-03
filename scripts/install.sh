@@ -80,8 +80,12 @@ stage_build() {
     step "colcon build (about an hour)"
     cd "$AUTOWARE_DIR"
     build_env
-    # -j4 x 8 workers keeps the CUDA packages from running out of RAM (peak about 9 GB)
-    MAKEFLAGS="-j4" colcon build --symlink-install --parallel-workers 8 \
+    # Override on constrained development hosts without changing the software/configuration pins.
+    local jobs="${DRIVEGUARD_BUILD_JOBS:-4}" workers="${DRIVEGUARD_BUILD_WORKERS:-8}"
+    [[ "$jobs" =~ ^[1-9][0-9]*$ && "$workers" =~ ^[1-9][0-9]*$ ]] || {
+        echo 'Build jobs/workers must be positive integers'; return 1;
+    }
+    MAKEFLAGS="-j$jobs" CMAKE_BUILD_PARALLEL_LEVEL="$jobs" colcon build --symlink-install --parallel-workers "$workers" \
         --cmake-args -DCMAKE_BUILD_TYPE=Release
 }
 
