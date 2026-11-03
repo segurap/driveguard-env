@@ -8,6 +8,11 @@ unchanged. Two integrated captures passed cleanup with the explicit overlays.
 See [P1-04 acceptance](p1-04-acceptance.md) for current evidence and remaining baseline
 limits. The preparation history below records intermediate states, not current gaps.
 
+> **Note:** the one-off preparation/inspection scripts referenced in this history (for
+> example `scripts/prepare_traffic_light_engines.sh` and the TensorRT cache tooling) were
+> removed from version control after the work concluded; retrieve them from git history
+> if needed.
+
 ## Preparation history
 
 Inspection of run `autoware-bridge-20261101T212918021798Z` shows CenterPoint and

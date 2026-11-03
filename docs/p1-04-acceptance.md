@@ -5,6 +5,10 @@ The task's acceptance is to capture topic/service/message types, QoS, frames, un
 clock behavior and AD API commands in [runtime-interfaces.md](runtime-interfaces.md).
 Successful localization/driving is P1-06; independent scoring truth is P1-05.
 
+> **Note:** one-off evidence-review scripts referenced below (for example
+> `scripts/review_p104_evidence.py`) were removed from version control after acceptance;
+> retrieve them from git history if the evidence needs re-review.
+
 | Acceptance item | Reviewed evidence |
 | --- | --- |
 | Bounded integrated launch and cleanup | Run `autoware-bridge-20261101T233907283677Z` passed; 175 total / 171 new nodes; no live owned stack processes remained and player stopped |

@@ -3,6 +3,11 @@
 The user requested further local investigation without requiring a Unity account or cloud
 GPU. Windows-native build preparation remains available but is not the current experiment.
 
+> **Note:** this investigation is concluded. The one-off probe scripts referenced below
+> (`host/diagnose-wsl-graphics.sh`, `host/probe-mesa-dozen.sh`, `host/retest-wsl-graphics.sh`,
+> `host/update-wsl-graphics.ps1`, and related probe Dockerfiles) were removed from version
+> control and are retrievable from git history if the investigation is ever reopened.
+
 ## Findings from commands, not hardware guesses
 
 | Probe | Observation | Meaning |
