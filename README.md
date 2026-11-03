@@ -7,7 +7,7 @@ Clone, run two scripts, and you get the same setup I have, built on your own mac
 
 | What | Minimum |
 | --- | --- |
-| GPU | NVIDIA, 8 GB+ memory (AWSIM + Autoware use about 6.8 GB) |
+| GPU | NVIDIA; 8 GB+ recommended for the team's full AWSIM + Autoware reference setup (reported use about 6.8 GB). Lower-memory local setups require measurement. |
 | Host OS | Ubuntu 22.04 or 24.04 (the container is always 22.04) |
 | Disk | About 60 GB free for Docker |
 | RAM | 16 GB+ (the Autoware build peaks around 9 GB) |
@@ -40,6 +40,112 @@ The first Autoware launch builds TensorRT engines for your GPU (a few minutes). 
 `autoware_data` volume, so later launches are fast.
 
 DriveGuard code goes in `./src` on the host. It appears in the container as `~/driveguard_ws/src`.
+
+### Local WSL development
+
+We are developing on the RTX 4050 laptop first, then migrating the same pinned container
+to a cloud GPU host. The table above describes the team's reference setup; it is not an
+Autoware-wide hardware eligibility gate. Runtime capacity is determined by actual tests.
+
+`host/setup-wsl.sh` installs Docker Engine and the NVIDIA container runtime inside Ubuntu
+22.04 WSL as root. It does not install Linux NVIDIA drivers or modify Windows memory limits.
+Build with `docker compose -f docker-compose.yml -f docker-compose.local.yml build` to use
+two package workers and two compiler jobs. This changes build concurrency, not the
+Autoware models, algorithms or software pins. Use the base compose file for cloud defaults.
+See [local-to-cloud plan](docs/local-to-cloud.md) for the validation sequence.
+The Linux AWSIM binary failed Vulkan initialization in this WSL environment; see
+[graphics findings](docs/wsl-graphics-investigation.md). A Windows-native URP player now
+builds with Unity 6000.6.7f1 and passed a 60-second GPU/RGL/ROS 2 startup check with Cyclone DDS.
+Windows-to-WSL clock and LiDAR reception also passed over localhost TCP with the firewall
+unchanged. Sustained operation, multi-process Autoware integration and the manual baseline remain unverified.
+See the [Windows AWSIM runbook](docs/windows-awsim.md) for commands and evidence.
+
+### One Python setup entry point
+
+From the repository root in VS Code's PowerShell terminal:
+
+```powershell
+python setup.py --plan           # Preview without making changes
+python setup.py                  # Run the implemented setup chain
+```
+
+This entry point uses the existing repository helpers for Python dependencies/checks,
+Unity prerequisites, AWSIM source/map, WSL Docker/NVIDIA tooling, the Autoware image,
+Windows AWSIM build, a bounded startup check and a localhost TCP DDS sensor check. It prints each command and saves
+`state.json` and `console.log` under `artifacts/setup/<timestamp>/`.
+The full run can download large assets, install packages and build both environments.
+Unity sign-in/license activation and an existing Ubuntu 22.04 WSL distribution are manual
+prerequisites. Missing Unity setup stops with instructions rather than requesting credentials.
+
+```powershell
+python setup.py --from-stage windows-build  # Resume at a stage
+python setup.py --only startup              # Check an existing Windows build
+python setup.py --only dds                  # Verify Windows -> container clock/LiDAR over localhost TCP
+python setup.py --only autoware-bridge      # New candidate bridge check; two independent UDP receivers
+python setup.py --only autoware-startup     # Prepared bounded stack startup; no route/engage requests
+python setup.py --watch                     # Follow background setup in another terminal
+```
+
+The terminal progress bar counts completed stages and shows the active stage, elapsed
+time and time since the last output. It keeps updating while a command is quiet; it does
+not invent a percentage or ETA for Unity/Docker work. Live command output stays visible.
+For background setup, leave `python setup.py --watch` open in VS Code PowerShell. It
+follows the latest run's `progress.json`, displays the current command and log directory,
+and flags stale heartbeats. Watching starts no setup work; Ctrl+C stops only the watcher.
+Redirected output uses periodic progress lines instead of terminal cursor updates.
+
+Completed stages are recorded, not automatically skipped on later runs. Use `--from-stage`
+to resume deliberately. `--distro`, `--editor` and `--build-manifest` override defaults.
+Keep the repository helpers: this Python script orchestrates them. The DDS stage keeps
+the firewall unchanged and stops its player/receiver after capturing evidence. Sustained
+delivery, integration with the multi-process Autoware launch and the manual driving baseline remain unfinished.
+
+The user-run sustained test and TCP-to-UDP bridge check with two independent receiver
+processes have passed; see [transport instructions](config/dds/README.md).
+A persistent Autoware session and vehicle-command delivery remain unverified. Do not launch Autoware against
+the old UDP configuration or reuse the bounded receiver's fixed TCP port in every process.
+
+## DriveGuard MVP status
+
+This repository provides the pinned Autoware/AWSIM environment and the first stack-neutral
+`driveguard_core` slice: YAML scenario parsing/validation and simulator-evidence evaluation.
+ROS 2 orchestration, stack adapters, live fault relays, results persistence, and CI are still
+pending. See [docs/phase2-alignment.md](docs/phase2-alignment.md) for the report-to-code status
+and [docs/implementation-plan.md](docs/implementation-plan.md) for component responsibilities,
+sequencing, acceptance gates, open decisions, and risks.
+
+Track execution in [docs/project-tracker.md](docs/project-tracker.md): phase gates, detailed
+tasks, dependencies, current blockers, and verification evidence. Start with Phase 0 to
+establish local test and package-install checks, then qualify the GPU environment.
+Follow [docs/phase1-runbook.md](docs/phase1-runbook.md) for host qualification, live
+interface capture and the first manual baseline; record discoveries in
+[docs/runtime-interfaces.md](docs/runtime-interfaces.md).
+
+## Offline core development
+
+The core requires Python 3.10+ and runs without ROS, Docker, or a GPU. Python 3.10
+is the ROS Humble integration target; local checks have also been run on Windows
+with Python 3.13.5. Python 3.10/container qualification remains pending.
+
+Create a virtual environment from the repository root:
+
+```bash
+python -m venv .venv
+# Ubuntu:
+source .venv/bin/activate
+# Windows PowerShell instead:
+# .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+python -m pip install --no-build-isolation --no-deps -e ./src/driveguard_core
+python scripts/check.py
+```
+
+The check command runs Ruff, the core tests, builds a wheel, then installs it in a
+temporary environment outside the checkout. It verifies the installed module, ament
+resource marker, package metadata, and bundled baseline YAML. The smoke check reuses
+the development environment's PyYAML dependency and needs no additional downloads.
+The sample route remains illustrative until its coordinates are validated in AWSIM.
+Direct dependencies are pinned in `requirements-dev.txt`; this is not a full transitive lock.
 
 ## What's pinned
 
