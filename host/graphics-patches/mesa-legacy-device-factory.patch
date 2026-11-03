@@ -1,0 +1,11 @@
+--- a/src/microsoft/vulkan/dzn_device.c
++++ b/src/microsoft/vulkan/dzn_device.c
+@@ -1859,7 +1859,7 @@
+       return vk_error(NULL, VK_ERROR_INCOMPATIBLE_DRIVER);
+    }
+ 
+-   instance->factory = try_create_device_factory(instance->d3d12_mod);
++   instance->factory = NULL; /* DriveGuard diagnostic: use existing legacy D3D12CreateDevice path. */
+ 
+    if (instance->debug_flags & DZN_DEBUG_D3D12)
+       d3d12_enable_debug_layer(instance->d3d12_mod, instance->factory);

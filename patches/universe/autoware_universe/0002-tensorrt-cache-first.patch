@@ -1,0 +1,110 @@
+--- a/perception/autoware_tensorrt_common/src/tensorrt_common.cpp
++++ b/perception/autoware_tensorrt_common/src/tensorrt_common.cpp
+@@ -24,6 +24,7 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdlib>
+ #include <fstream>
+ #include <iostream>
+ #include <memory>
+@@ -77,6 +78,16 @@
+   }
+   initLibNvInferPlugins(&*logger_, "");
+ 
++  // Experimental, opt-in FP16 cache path. Public object layout is unchanged.
++  const auto cache_first = std::getenv("DRIVEGUARD_TRT_CACHE_FIRST");
++  if (
++    cache_first && std::string(cache_first) == "1" && trt_config_->precision == "fp16" &&
++    !trt_config_->profile_per_layer && trt_config_->dla_core_id == -1 &&
++    fs::exists(trt_config_->onnx_path) && trt_config_->onnx_path.extension() == ".onnx" &&
++    fs::exists(trt_config_->engine_path) && validateEngine() && loadEngine()) {
++    logger_->log(nvinfer1::ILogger::Severity::kINFO, "DriveGuard: cached engine, builder deferred");
++    return;
++  }
+   if (!initialize()) {
+     throw std::runtime_error("Failed to initialize TensorRT");
+   }
+@@ -88,6 +99,29 @@
+ {
+   profile_dims_ = std::move(profile_dims);
+   network_io_ = std::move(network_io);
++
++  if (!builder_ && engine_) {
++    // Index-based callers need names resolved before the existing profile checks.
++    std::vector<std::size_t> unnamed_profiles;
++    if (profile_dims_) {
++      for (std::size_t i = 0; i < profile_dims_->size(); ++i) {
++        auto & dim = profile_dims_->at(i);
++        if (dim.tensor_name.empty()) {
++          unnamed_profiles.push_back(i);
++          const auto name = getIOTensorName(dim.tensor_index);
++          if (name) dim.tensor_name = name;
++        }
++      }
++    }
++    if (validateNetworkIO() && validateProfileDims()) {
++      logger_->log(nvinfer1::ILogger::Severity::kINFO, "DriveGuard: cached engine validated without builder");
++      return true;
++    }
++    for (const auto i : unnamed_profiles) profile_dims_->at(i).tensor_name.clear();
++    context_.reset();
++    engine_.reset();
++    if (!initialize()) return false;
++  }
+ 
+   // Set input profile
+   if (profile_dims_ && !profile_dims_->empty()) {
+@@ -290,6 +324,10 @@
+ nvinfer1::Dims TrtCommon::getInputDims(const int32_t index) const
+ {
+   if (!network_) {
++    // Preserve ONNX dimension semantics for legacy const inspection calls.
++    (void)const_cast<TrtCommon *>(this)->getNetwork();
++  }
++  if (!network_) {
+     logger_->log(nvinfer1::ILogger::Severity::kERROR, "Network is not initialized");
+     return {};
+   }
+@@ -299,6 +337,10 @@
+ 
+ nvinfer1::Dims TrtCommon::getOutputDims(const int32_t index) const
+ {
++  if (!network_) {
++    // Preserve ONNX dimension semantics for legacy const inspection calls.
++    (void)const_cast<TrtCommon *>(this)->getNetwork();
++  }
+   if (!network_) {
+     logger_->log(nvinfer1::ILogger::Severity::kERROR, "Network is not initialized");
+     return {};
+@@ -438,11 +480,19 @@
+ 
+ std::shared_ptr<nvinfer1::IBuilderConfig> TrtCommon::getBuilderConfig()
+ {
++  if (!builder_) {
++    // Callers that edit/inspect the parsed network retain eager-build semantics.
++    if (!initialize()) throw std::runtime_error("Failed to initialize TensorRT builder");
++  }
+   return builder_config_;
+ }
+ 
+ std::shared_ptr<nvinfer1::INetworkDefinition> TrtCommon::getNetwork()
+ {
++  if (!builder_) {
++    // Callers that edit/inspect the parsed network retain eager-build semantics.
++    if (!initialize()) throw std::runtime_error("Failed to initialize TensorRT builder");
++  }
+   return network_;
+ }
+ 
+@@ -606,6 +656,10 @@
+   engine_buffer << engine_file.rdbuf();
+   std::string engine_str = engine_buffer.str();
+ 
++  if (engine_str.size() <= TRT_PATCH_IDX) {
++    logger_->log(nvinfer1::ILogger::Severity::kWARNING, "Engine header is truncated");
++    return false;
++  }
+   auto const blob = reinterpret_cast<uint8_t *>(engine_str.data());
+   auto const plan_major = static_cast<int32_t>(blob[TRT_MAJOR_IDX]);
+   auto const plan_minor = static_cast<int32_t>(blob[TRT_MINOR_IDX]);

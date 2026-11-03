@@ -1,0 +1,7 @@
+# Layer on docker-compose.yml for the local WSL build; pins and runtime stay unchanged.
+services:
+  driveguard:
+    build:
+      args:
+        DRIVEGUARD_BUILD_WORKERS: "2"
+        DRIVEGUARD_BUILD_JOBS: "2"

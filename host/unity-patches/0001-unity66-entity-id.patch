@@ -1,0 +1,133 @@
+diff --git a/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLMeshObject.cs b/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLMeshObject.cs
+index 32d20e0..7756851 100644
+--- a/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLMeshObject.cs
++++ b/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLMeshObject.cs
+@@ -237,7 +237,7 @@ namespace RGLUnityPlugin
+         // By default localToWorld is taken from MeshRenderer, but developer can override it by passing overrideGetLocalToWorld.
+         public RGLMeshRendererObject(MeshRenderer meshRenderer, Func<Matrix4x4> overrideGetLocalToWorld = null):
+             base(
+-                $"{meshRenderer.gameObject.name}#{meshRenderer.gameObject.GetInstanceID()}",
++                $"{meshRenderer.gameObject.name}#{meshRenderer.gameObject.GetEntityId()}",
+                 meshRenderer.gameObject,
+                 meshRenderer
+             )
+@@ -279,7 +279,7 @@ namespace RGLUnityPlugin
+ 
+         public RGLSkinnedMeshRendererObject(SkinnedMeshRenderer skinnedMeshRenderer) :
+             base(
+-                $"{skinnedMeshRenderer.gameObject.name}#{skinnedMeshRenderer.gameObject.GetInstanceID()}",
++                $"{skinnedMeshRenderer.gameObject.name}#{skinnedMeshRenderer.gameObject.GetEntityId()}",
+                 skinnedMeshRenderer.gameObject,
+                 skinnedMeshRenderer
+                 )
+@@ -341,7 +341,7 @@ namespace RGLUnityPlugin
+         private readonly Collider collider;
+ 
+         public RGLColliderObject(Collider collider) :
+-            base($"{collider.gameObject.name}#{collider.gameObject.GetInstanceID()}",
++            base($"{collider.gameObject.name}#{collider.gameObject.GetEntityId()}",
+                 collider.gameObject,
+                 collider
+             )
+@@ -371,7 +371,7 @@ namespace RGLUnityPlugin
+         private readonly Transform terrainTransform;
+ 
+         public RGLTerrainObject(Terrain terrain) :
+-            base($"{terrain.gameObject.name}#{terrain.gameObject.GetInstanceID()}", terrain.gameObject, terrain)
++            base($"{terrain.gameObject.name}#{terrain.gameObject.GetEntityId()}", terrain.gameObject, terrain)
+         {
+             terrainTransform = terrain.transform;
+             terrainSubObjects = new List<IRGLObject>();
+@@ -449,7 +449,7 @@ namespace RGLUnityPlugin
+ 
+         protected override RGLMesh GetRGLMeshFrom(Terrain terrain)
+         {
+-            return new RGLMesh(terrain.gameObject.GetInstanceID(), TerrainUtilities.GetTerrainMesh(terrain));
++            return new RGLMesh(terrain.gameObject.GetEntityId(), TerrainUtilities.GetTerrainMesh(terrain));
+         }
+         
+         protected override void DestroyRGLMesh()
+@@ -465,12 +465,12 @@ namespace RGLUnityPlugin
+     /// </summary>
+     public class RGLMesh
+     {
+-        public int Identifier;
++        public EntityId Identifier;
+         protected Mesh Mesh;
+ 
+         public IntPtr RGLMeshPtr = IntPtr.Zero;
+ 
+-        public RGLMesh(int identifier, Mesh mesh)
++        public RGLMesh(EntityId identifier, Mesh mesh)
+         {
+             Identifier = identifier;
+             Mesh = mesh;
+@@ -611,13 +611,13 @@ namespace RGLUnityPlugin
+     /// </summary>
+     public class RGLTexture
+     {
+-        public readonly int Identifier;
++        public readonly EntityId Identifier;
+         public readonly Texture2D Texture;
+         public IntPtr RGLTexturePtr = IntPtr.Zero;
+ 
+         public RGLTexture(){}
+         
+-        public RGLTexture(Texture2D texture, int identifier)
++        public RGLTexture(Texture2D texture, EntityId identifier)
+         {
+             Identifier = identifier;
+             Texture = texture;
+diff --git a/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLMeshSharingManager.cs b/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLMeshSharingManager.cs
+index 136a1c5..576ae0a 100644
+--- a/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLMeshSharingManager.cs
++++ b/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLMeshSharingManager.cs
+@@ -5,12 +5,12 @@ namespace RGLUnityPlugin
+ {
+     public class RGLMeshSharingManager
+     {
+-        private static Dictionary<int, RGLMesh> sharedMeshes = new Dictionary<int, RGLMesh>(); // <Identifier, RGLMesh>
+-        private static Dictionary<int, int> sharedMeshesUsageCount = new Dictionary<int, int>(); // <RGLMesh Identifier, count>
++        private static Dictionary<EntityId, RGLMesh> sharedMeshes = new Dictionary<EntityId, RGLMesh>(); // <Identifier, RGLMesh>
++        private static Dictionary<EntityId, int> sharedMeshesUsageCount = new Dictionary<EntityId, int>(); // <RGLMesh Identifier, count>
+ 
+         public static RGLMesh RegisterRGLMeshInstance(Mesh unityMesh)
+         {
+-            var meshId = unityMesh.GetInstanceID();
++            var meshId = unityMesh.GetEntityId();
+             if (!sharedMeshes.ContainsKey(meshId))
+             {
+                 var rglMesh = new RGLMesh(meshId, unityMesh);
+diff --git a/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLTextureManager.cs b/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLTextureManager.cs
+index f876a18..ca27ccc 100644
+--- a/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLTextureManager.cs
++++ b/Assets/RGLUnityPlugin/Scripts/LowLevelWrappers/RGLTextureManager.cs
+@@ -5,12 +5,12 @@ namespace RGLUnityPlugin
+ {
+     public class RGLTextureSharingManager
+     {
+-        private static Dictionary<int, RGLTexture> sharedTextures = new Dictionary<int, RGLTexture>(); // <Identifier, RGLTexture>
+-        private static Dictionary<int, int> sharedTexturesUsageCount = new Dictionary<int, int>(); // <RGLTexture Identifier, count>
++        private static Dictionary<EntityId, RGLTexture> sharedTextures = new Dictionary<EntityId, RGLTexture>(); // <Identifier, RGLTexture>
++        private static Dictionary<EntityId, int> sharedTexturesUsageCount = new Dictionary<EntityId, int>(); // <RGLTexture Identifier, count>
+         
+         public static RGLTexture RegisterRGLTextureInstance(Texture2D texture)
+         {
+-            var textureID = texture.GetInstanceID();
++            var textureID = texture.GetEntityId();
+                 
+             if(!sharedTextures.ContainsKey(textureID))
+             {
+diff --git a/Assets/RGLUnityPlugin/Scripts/Utilities/TerrainUtilities.cs b/Assets/RGLUnityPlugin/Scripts/Utilities/TerrainUtilities.cs
+index 5806539..da94fc7 100644
+--- a/Assets/RGLUnityPlugin/Scripts/Utilities/TerrainUtilities.cs
++++ b/Assets/RGLUnityPlugin/Scripts/Utilities/TerrainUtilities.cs
+@@ -19,7 +19,7 @@ namespace RGLUnityPlugin
+ 
+             if (!correctHolesResolution)
+             {
+-                Debug.LogWarning($"Terrain {terrain.GetInstanceID()} holes resolution is incorrect, holes will be ignored by RGL");
++                Debug.LogWarning($"Terrain {terrain.GetEntityId()} holes resolution is incorrect, holes will be ignored by RGL");
+             }
+ 
+             for (var z = 0; z < heightmapResolution; z++)

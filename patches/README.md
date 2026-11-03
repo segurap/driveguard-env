@@ -4,6 +4,22 @@ Small fixes for Autoware bugs we hit at the commits in `autoware.lock.repos`. `s
 `patches/<repo path>/*.patch` with `git apply` inside `~/autoware/src/<repo path>`, and `verify` checks they are in.
 Keep each patch minimal, say why below, and drop it when a pin bump includes an upstream fix.
 
+## universe/autoware_universe/0001-ring-outlier-row-step.patch
+
+P1-04 loaded run `autoware-bridge-20261101T193246031247Z` repeatedly reported
+`row_step=0` on filtered base_link clouds with 16-byte points. Container source review
+found `RingOutlierFilterComponent::set_up_pointcloud_format` sets height, width,
+endianness, density and fields but never sets row_step. Inspected source Git blob:
+`bcea63c4b353b2d064eccc6dfb54820be8636a20`.
+
+Set row_step to width * point_step for the unorganized height=1 output. This changes
+only layout metadata, not point bytes, fields, timestamps, frame or filtering.
+The existing source-install stage discovers this patch automatically. It is a prepared
+source fix; the current image/container binaries do not include it until rebuilt.
+Validate application, compile the affected package and inspect actual filtered clouds
+before declaring the runtime warning resolved. Localization alignment and timing have
+other possible causes; this patch does not establish their resolution.
+
 Found 2026-10-09 while running `shinjuku_spawn_to_lanelet249`: autonomous mode kept dropping (~450 times in a 5-minute
 drive). Each drop triggers an MRM emergency stop; once the car is stopped at a light, that latches and it never pulls
 away. Autoware's diagnostic graph makes autonomous available only when every input is exactly OK, so any WARN or

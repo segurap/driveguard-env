@@ -1,0 +1,79 @@
+{
+  "inventory_version": 1,
+  "frozen": "2026-11-03",
+  "scope": "P1-07 pass-through relay inventory; no fault behavior is defined or accepted here",
+  "source_evidence": {
+    "endpoint_capture": "artifacts/phase1/autoware-bridge-20261103T155142313217Z/startup.json runtime_interfaces (57 topics, status captured)",
+    "profile": "P1-06 qualified camera-excluded, empty-road-perception baseline",
+    "routes": "config/dds/windows-bridge-routes.json"
+  },
+  "bridge_node": "/driveguard_bridge_local",
+  "relay_node": "/driveguard_sensor_relay",
+  "allowed_diagnostic_subscribers": ["/driveguard_autoware_startup_observer"],
+  "relay_input_prefix": "/driveguard/relay",
+  "targets": [
+    {
+      "topic": "/sensing/lidar/top/pointcloud_raw_ex",
+      "type": "sensor_msgs/msg/PointCloud2",
+      "reliable": false,
+      "depth": 5,
+      "relay_input": "/driveguard/relay/sensing/lidar/top/pointcloud_raw_ex",
+      "required_subscribers": ["/sensing/lidar/top/crop_box_filter_self"],
+      "allowed_other_publishers": [],
+      "planned_faults": ["lidar_dropout"],
+      "downstream_note": "crop_box_filter_self -> crop_box_filter_mirror -> distortion_corrector_node -> ring_outlier_filter -> pointcloud_relay_ring_to_concat -> /sensing/lidar/concatenated/pointcloud -> localization crop box, perception crop box, occupancy grid"
+    },
+    {
+      "topic": "/sensing/lidar/top/pointcloud_raw",
+      "type": "sensor_msgs/msg/PointCloud2",
+      "reliable": false,
+      "depth": 5,
+      "relay_input": "/driveguard/relay/sensing/lidar/top/pointcloud_raw",
+      "required_subscribers": [],
+      "allowed_other_publishers": [],
+      "planned_faults": ["lidar_dropout"],
+      "downstream_note": "No pinned-stack subscriber in the captured profile; only the diagnostic startup observer subscribed. Relayed so both raw LiDAR outputs stay consistent during a dropout."
+    },
+    {
+      "topic": "/sensing/gnss/pose_with_covariance",
+      "type": "geometry_msgs/msg/PoseWithCovarianceStamped",
+      "reliable": true,
+      "depth": 1,
+      "relay_input": "/driveguard/relay/sensing/gnss/pose_with_covariance",
+      "required_subscribers": ["/localization/util/pose_initializer"],
+      "allowed_other_publishers": ["/sensing/gnss_poser"],
+      "planned_faults": ["gnss_loss"],
+      "downstream_note": "Used by pose_initializer for localization initialization. /sensing/gnss_poser is a coexisting pinned-stack publisher; it had no /sensing/gnss/ublox/nav_sat_fix input in the captured profile, so it publishes nothing, but its endpoint legitimately exists."
+    },
+    {
+      "topic": "/sensing/gnss/pose",
+      "type": "geometry_msgs/msg/PoseStamped",
+      "reliable": true,
+      "depth": 1,
+      "relay_input": "/driveguard/relay/sensing/gnss/pose",
+      "required_subscribers": [],
+      "allowed_other_publishers": [],
+      "planned_faults": ["gnss_loss"],
+      "downstream_note": "No pinned-stack subscriber in the captured profile. Relayed so a GNSS loss affects every simulator GNSS output. Scoring truth is /driveguard/ground_truth, never this topic."
+    },
+    {
+      "topic": "/sensing/imu/tamagawa/imu_raw",
+      "type": "sensor_msgs/msg/Imu",
+      "reliable": true,
+      "depth": 1000,
+      "relay_input": "/driveguard/relay/sensing/imu/tamagawa/imu_raw",
+      "required_subscribers": ["/sensing/imu/imu_corrector", "/sensing/imu/gyro_bias_scale_validator"],
+      "allowed_other_publishers": [],
+      "planned_faults": ["message_delay"],
+      "downstream_note": "imu_corrector -> /sensing/imu/imu_data -> gyro_odometer, autonomous_emergency_braking, distortion_corrector_node. Source-backed sustained-delay candidate per docs/runtime-interfaces.md."
+    }
+  ],
+  "excluded": [
+    {"topic": "/driveguard/ground_truth", "reason": "Independent scoring truth; must never cross the fault relay"},
+    {"topic": "/clock", "reason": "Simulation time source; never faulted"},
+    {"topic": "/sensing/camera/traffic_light/camera_info", "reason": "Camera excluded from the qualified P1-06 profile; revisit with the full-profile gate"},
+    {"topic": "/sensing/camera/traffic_light/image_raw", "reason": "Camera excluded from the qualified P1-06 profile; revisit with the full-profile gate"},
+    {"topic": "/vehicle/status/*", "reason": "Vehicle feedback, not a planned sensor fault target"},
+    {"topic": "/control/command/*", "reason": "Command path to the simulator; out of sensor-relay scope"}
+  ]
+}
