@@ -50,9 +50,9 @@ if [ "$state" = running ]; then
     ok "container $CONTAINER running"
 elif [ -n "$state" ]; then
     fix "starting container $CONTAINER (was $state)"
-    $DOCKER compose up -d >/dev/null && ok "container $CONTAINER running" || fail "could not start $CONTAINER"
+    $DOCKER compose up -d driveguard >/dev/null && ok "container $CONTAINER running" || fail "could not start $CONTAINER"
 else
-    fix "creating container $CONTAINER"; $DOCKER compose up -d >/dev/null && ok "container $CONTAINER running" || fail "could not create $CONTAINER (run host/build.sh first)"
+    fix "creating container $CONTAINER"; $DOCKER compose up -d driveguard >/dev/null && ok "container $CONTAINER running" || fail "could not create $CONTAINER (run host/build.sh first)"
 fi
 
 # 5. GPU visible inside the container (host systemctl reloads can revoke it, see README, Troubleshooting)

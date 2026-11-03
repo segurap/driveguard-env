@@ -8,6 +8,13 @@
       <AllowMulticast>default</AllowMulticast>
       <MaxMessageSize>65500B</MaxMessageSize>
     </General>
+    <Discovery>
+      <!-- RunPod's restricted loopback can host many Autoware processes. Keep
+           enough auto-selected participant ports available for the graph and
+           RViz, rather than relying on an implementation default. -->
+      <ParticipantIndex>auto</ParticipantIndex>
+      <MaxAutoParticipantIndex>99</MaxAutoParticipantIndex>
+    </Discovery>
     <Internal>
       <SocketReceiveBufferSize min="10MB"/>
       <Watermarks>
