@@ -1,0 +1,10 @@
+[tool.pytest.ini_options]
+testpaths = ["src/driveguard_core/test"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+include = ["src/driveguard_core/**/*.py", "scripts/check.py", "scripts/collect_phase1.py", "scripts/check_windows_wsl_dds.py", "scripts/probe_simulator_topics.py", "scripts/check_autoware_bridge.py", "scripts/ros_transport_bridge.py", "scripts/bounded_publish_worker.py", "scripts/test_bounded_publish_worker.py", "scripts/check_engagement_readiness.py", "scripts/test_engagement_readiness.py", "scripts/controlled_engagement.py", "scripts/test_controlled_engagement.py", "scripts/liveness_watchdog.py", "scripts/test_liveness_watchdog.py", "scripts/autoware_startup_supervisor.py", "scripts/collect_autoware_diagnostics.py", "scripts/prepare_simulator_overlay.py", "scripts/timestamp_trace.py", "scripts/test_timestamp_trace.py", "scripts/camera_publish_worker.py", "scripts/test_camera_publish_worker.py", "scripts/collect_platform_diagnostics.py", "scripts/test_platform_diagnostics.py", "scripts/background_sampler.py", "scripts/test_background_sampler.py", "scripts/check_camera_worker_lifecycle.py", "scripts/sensor_relay.py", "scripts/check_relay_no_bypass.py", "scripts/test_relay_no_bypass.py", "setup.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

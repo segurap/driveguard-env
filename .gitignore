@@ -1,2 +1,12 @@
 .env
 build.log
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-cache-files-*/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+artifacts/
