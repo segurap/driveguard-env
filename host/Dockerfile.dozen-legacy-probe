@@ -1,0 +1,7 @@
+# One-line diagnostic patch: use Mesa's existing legacy D3D12 device-creation path.
+FROM driveguard-dozen-probe:latest
+USER root
+COPY host/graphics-patches/mesa-legacy-device-factory.patch /tmp/mesa-legacy-device-factory.patch
+RUN cd /tmp/mesa-26.2.2 && patch --batch -p1 < /tmp/mesa-legacy-device-factory.patch \
+    && ninja -C /tmp/mesa-build -j2 && meson install -C /tmp/mesa-build --no-rebuild
+USER dev
