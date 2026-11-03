@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DriveGuard · Project overview and implementation flow</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111d30;--ink:#edf4ff;--muted:#9caec6;--green:#51e1bc;--blue:#70b7ff;--amber:#ffcb75;--line:#34465e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}main{max-width:1400px;margin:auto;padding:30px 28px}header{display:flex;justify-content:space-between;gap:24px;align-items:center}h1{font-size:30px;line-height:1.2;margin:6px 0}p{margin:8px 0;color:var(--muted)}.eyebrow{color:var(--green);font-size:12px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}.pill{padding:6px 12px;border:1px solid var(--line);border-radius:30px;font-size:12px;white-space:nowrap}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:25px 0 16px}button,select{font:inherit;color:var(--ink);background:#192b43;border:1px solid #3b5271;border-radius:9px;padding:9px 14px;cursor:pointer}button:hover,select:hover{border-color:var(--blue)}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:4px}button.primary{background:#19483f;border-color:#319c83;min-width:110px}label{color:var(--muted);display:flex;align-items:center;gap:9px}.diagram{border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse at 40% 35%,#172b42,transparent 65%),var(--panel);overflow:hidden}svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif}.node rect{fill:#14253a;stroke:#3f5c77;stroke-width:1.5}.node.verified rect{stroke:var(--green)}.node.pending rect{stroke:var(--amber);stroke-dasharray:6 4}.node.offline rect{stroke:var(--blue)}.title{fill:var(--ink);font-size:17px;font-weight:650}.detail{fill:var(--muted);font-size:13px}.status{font-size:11px;letter-spacing:.07em;font-weight:700}.verified .status{fill:var(--green)}.pending .status{fill:var(--amber)}.offline .status{fill:var(--blue)}.lane{fill:#97adc8;font-size:12px;letter-spacing:.13em}.wire{fill:none;stroke:var(--green);stroke-width:2;opacity:.65}.future{stroke:var(--amber);stroke-dasharray:7 6}.offline-wire{stroke:var(--blue)}.label{fill:var(--muted);font-size:12px}.packet{fill:var(--green);filter:drop-shadow(0 0 5px #51e1bc)}.planned{display:none}.full .planned{display:inline}.full .verified-only{opacity:.35}.legend{display:flex;gap:22px;flex-wrap:wrap;padding:16px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;display:inline-block;border-radius:50%;margin-right:7px}.cards{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:18px}.card{padding:21px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.card h2{font-size:17px;margin:0 0 8px}.card strong{color:var(--ink)}.step-buttons{display:flex;gap:7px;margin-bottom:13px}.step-buttons button{padding:4px 12px;font-size:13px}.step-buttons button.active{background:#215047;border-color:var(--green)}.note{font-size:13px}a{color:var(--blue)}footer{margin-top:18px;font-size:12px;color:var(--muted)}@media(max-width:750px){main{padding:20px 12px}header{align-items:flex-start;flex-direction:column;gap:8px}.cards{grid-template-columns:1fr}.diagram{overflow:auto}.diagram svg{min-width:850px}h1{font-size:25px}}
+.node.failed rect{stroke:#ff7e90}.node.failed .status{fill:#ff7e90}
+.overview{margin-top:26px}.overview h2{font-size:21px;margin:0 0 4px;color:var(--ink)}.overview h3{font-size:15px;margin:18px 0 6px;color:var(--ink)}.overview .lede{margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.phase{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.phase h4{margin:0 0 4px;font-size:14px;color:var(--ink)}.phase p{font-size:12.5px;margin:6px 0 0}
+.bar{height:7px;border-radius:5px;background:#1c3049;overflow:hidden;margin:8px 0 2px}.bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#2e8d76,var(--green));width:var(--p,0%)}
+.bar.ready i{background:linear-gradient(90deg,#2b6ea8,var(--blue))}
+.tag{font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:12px;border:1px solid var(--line)}.tag.done{color:var(--green);border-color:#2e8d76}.tag.ready{color:var(--blue);border-color:#2b6ea8}.tag.todo{color:var(--amber);border-color:#8d6d34}
+table.detail-table{width:100%;border-collapse:collapse;font-size:13px}.detail-table th,.detail-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}.detail-table th{color:var(--muted);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}.detail-table td{color:var(--muted)}.detail-table td strong,.detail-table td code{color:var(--ink)}
+.flowline{font-size:13.5px;color:var(--muted);line-height:2}.flowline b{color:var(--ink)}.flowline .sep{color:var(--green);padding:0 6px}
+ul.tight{margin:6px 0;padding-left:20px;color:var(--muted);font-size:13.5px}ul.tight li{margin:4px 0}ul.tight strong{color:var(--ink)}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+.sechead{font-size:21px;margin:28px 0 4px;color:var(--ink)}.sechead+.note{margin:0 0 12px}
+.runsteps{list-style:none;margin:10px 0;padding:0;counter-reset:s}.runsteps li{counter-increment:s;position:relative;padding:11px 16px 11px 56px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0;font-size:13.5px;color:var(--muted);line-height:1.55}.runsteps li::before{content:counter(s);position:absolute;left:14px;top:11px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#17314b;border:1px solid #3b5271;color:var(--blue);font-weight:700;font-size:13px}.runsteps li.done::before{background:#19483f;border-color:#319c83;color:var(--green)}.runsteps strong{color:var(--ink)}.runsteps .tag{float:right;margin-left:12px;margin-top:1px}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">DriveGuard / project overview</div><h1>Follow the data.</h1><p>Complete high-level overview and an animated view of the system we are building.</p></div><div class="pill">Phase 1 complete · 12/46 tasks done</div></header>
+<h2 class="sechead">Scope map — what DriveGuard builds, end to end</h2>
+<p class="note">Read top to bottom: <strong>define the experiment</strong>, <strong>run the live system</strong>, <strong>judge with independent evidence</strong>. Green = verified live, blue = implemented and tested offline, dashed amber = remaining scope.</p>
+<div class="diagram">
+<svg viewBox="0 0 1200 600" role="img" aria-labelledby="scopetitle scopedesc">
+<title id="scopetitle">DriveGuard scope map</title>
+<desc id="scopedesc">Three lanes: experiment definition (scenario spec, run orchestrator, fault schedule, A/B configurations), the live system (AWSIM, transport bridge, sensor fault relay, Autoware) and judgment (independent ground truth, evidence monitor, evaluator, scorecard and comparison).</desc>
+<defs><marker id="scope-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#51e1bc"/></marker><marker id="scope-future" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#ffcb75"/></marker></defs>
+<text class="lane" x="35" y="36">1 · DEFINE THE EXPERIMENT</text>
+<text class="lane" x="35" y="232">2 · RUN THE LIVE SYSTEM</text>
+<text class="lane" x="35" y="442">3 · JUDGE WITH INDEPENDENT EVIDENCE</text>
+<path d="M25 205H1175" stroke="#34465e" stroke-dasharray="4 7"/>
+<path d="M25 418H1175" stroke="#34465e" stroke-dasharray="4 7"/>
+
+<g class="node offline" transform="translate(35 52)"><rect width="230" height="100" rx="12"/><text class="status" x="18" y="26">PARSER OFFLINE · SCHEMA NEXT</text><text class="title" x="18" y="53">Scenario spec</text><text class="detail" x="18" y="78">YAML: route, faults, criteria (P2)</text></g>
+<g class="node pending" transform="translate(335 52)"><rect width="230" height="100" rx="12"/><text class="status" x="18" y="26">P3 · PENDING</text><text class="title" x="18" y="53">Run orchestrator</text><text class="detail" x="18" y="78">One-command run lifecycle</text></g>
+<g class="node pending" transform="translate(635 52)"><rect width="230" height="100" rx="12"/><text class="status" x="18" y="26">P4 · PENDING</text><text class="title" x="18" y="53">Fault schedule</text><text class="detail" x="18" y="78">GNSS loss · delay · LiDAR drop</text></g>
+<g class="node verified" transform="translate(935 52)"><rect width="230" height="100" rx="12"/><text class="status" x="18" y="26">P1-03 CHOSEN</text><text class="title" x="18" y="53">A/B configurations</text><text class="detail" x="18" y="78">comfortable_stop on / off</text></g>
+<path class="wire future" d="M265 102H335" marker-end="url(#scope-future)"/>
+<path class="wire future" d="M565 102H635" marker-end="url(#scope-future)"/>
+<path class="wire future" d="M935 102H865" marker-end="url(#scope-future)"/>
+<path class="wire future" d="M450 152V250" marker-end="url(#scope-future)"/>
+<text class="label" x="462" y="190">orchestrates (future)</text>
+<path class="wire future" d="M750 152V250" marker-end="url(#scope-future)"/>
+<text class="label" x="762" y="190">activates faults (future)</text>
+
+<g class="node verified" transform="translate(35 250)"><rect width="230" height="110" rx="12"/><text class="status" x="18" y="28">VERIFIED</text><text class="title" x="18" y="56">AWSIM simulator</text><text class="detail" x="18" y="81">Windows · Unity · RGL LiDAR</text><text class="detail" x="18" y="101">Shinjuku map</text></g>
+<g class="node verified" transform="translate(335 250)"><rect width="230" height="110" rx="12"/><text class="status" x="18" y="28">VERIFIED</text><text class="title" x="18" y="56">Transport bridge</text><text class="detail" x="18" y="81">TCP 42 ↔ UDP 43 · localhost</text><text class="detail" x="18" y="101">Firewall unchanged</text></g>
+<g class="node verified" transform="translate(635 250)"><rect width="230" height="110" rx="12"/><text class="status" x="18" y="28">PASS-THROUGH VERIFIED</text><text class="title" x="18" y="56">Sensor fault relay</text><text class="detail" x="18" y="81">5 frozen topics · byte-identical</text><text class="detail" x="18" y="101">Fault logic pending (P4)</text></g>
+<g class="node verified" transform="translate(935 250)"><rect width="230" height="110" rx="12"/><text class="status" x="18" y="28">BASELINE DRIVEN</text><text class="title" x="18" y="56">Autoware (pinned)</text><text class="detail" x="18" y="81">13.37 m guarded route</text><text class="detail" x="18" y="101">Camera-excluded profile</text></g>
+<path class="wire" d="M265 305H335" marker-end="url(#scope-arrow)"/>
+<path class="wire" d="M565 305H635" marker-end="url(#scope-arrow)"/>
+<path class="wire" d="M865 305H935" marker-end="url(#scope-arrow)"/>
+<text class="label" x="272" y="296">sensors</text>
+<path class="wire" d="M1050 360V392H150V360" marker-end="url(#scope-arrow)"/>
+<text class="label" x="500" y="385">guarded driving commands (opt-in, STOP/emergency fallback)</text>
+<path class="wire" d="M90 360V468" marker-end="url(#scope-arrow)"/>
+<text class="label" x="100" y="408">independent truth exporter</text>
+<text class="label" x="100" y="424">never crosses the relay</text>
+
+<g class="node verified" transform="translate(35 468)"><rect width="230" height="100" rx="12"/><text class="status" x="18" y="26">QUALIFIED</text><text class="title" x="18" y="53">Ground truth</text><text class="detail" x="18" y="78">Pose · speed · contacts · ordering</text></g>
+<g class="node pending" transform="translate(335 468)"><rect width="230" height="100" rx="12"/><text class="status" x="18" y="26">P3 · PENDING</text><text class="title" x="18" y="53">Evidence monitor</text><text class="detail" x="18" y="78">Stale data · clock resets</text></g>
+<g class="node offline" transform="translate(635 468)"><rect width="230" height="100" rx="12"/><text class="status" x="18" y="26">OFFLINE TESTED</text><text class="title" x="18" y="53">Evaluator → result JSON</text><text class="detail" x="18" y="78">pass / fail / invalid / abort</text></g>
+<g class="node pending" transform="translate(935 468)"><rect width="230" height="100" rx="12"/><text class="status" x="18" y="26">P5–P7 · PENDING</text><text class="title" x="18" y="53">Scorecard · A/B · CI</text><text class="detail" x="18" y="78">Repeatability ≤5% target</text></g>
+<path class="wire" d="M265 518H335" marker-end="url(#scope-arrow)"/>
+<path class="wire future" d="M565 518H635" marker-end="url(#scope-future)"/>
+<path class="wire future" d="M865 518H935" marker-end="url(#scope-future)"/>
+</svg>
+<div class="legend"><span><i class="dot" style="background:var(--green)"></i>Verified live (Phases 0–1 done)</span><span><i class="dot" style="background:var(--blue)"></i>Implemented offline, live wiring pending</span><span><i class="dot" style="background:var(--amber)"></i>Remaining scope (Phases 2–7)</span></div>
+</div>
+
+<h2 class="sechead">The framework in one sentence</h2>
+<p class="note" style="font-size:15px;color:var(--ink)">DriveGuard is an <strong>automated test harness wrapped around an unmodified self-driving stack</strong>: it drives Autoware through a fixed scenario in simulation, breaks one sensor stream on purpose at a scheduled moment, and uses tamper-proof simulator ground truth to judge whether the vehicle detected the fault and reached a safe state.</p>
+<div class="grid2" style="margin-top:12px">
+<div class="card"><h3 style="margin-top:0">Mental model — it's a testing framework</h3>
+<table class="detail-table">
+<tr><th>Testing concept</th><th>DriveGuard part</th></tr>
+<tr><td><strong>Test case</strong></td><td>Scenario YAML — route, fault type, timing, pass criteria, seed</td></tr>
+<tr><td><strong>Test runner</strong></td><td>Run orchestrator — one command sets up, executes and tears down</td></tr>
+<tr><td><strong>System under test</strong></td><td>Pinned, <em>unmodified</em> Autoware stack</td></tr>
+<tr><td><strong>Test environment</strong></td><td>AWSIM simulator (the world: map, physics, sensors)</td></tr>
+<tr><td><strong>Mock / fault injector</strong></td><td>Sensor relay — the <em>only</em> place data is ever touched</td></tr>
+<tr><td><strong>Oracle (source of truth)</strong></td><td>Independent truth exporter — bypasses the relay, can't be fooled by the fault</td></tr>
+<tr><td><strong>Assertions</strong></td><td>Evaluator — detection time, fallback, safe stop, thresholds</td></tr>
+<tr><td><strong>Test report</strong></td><td>Versioned result JSON + scorecard: pass / fail / invalid / abort</td></tr>
+<tr><td><strong>Experimental variable</strong></td><td>A/B: <code>comfortable_stop</code> enabled vs disabled — everything else identical</td></tr>
+</table></div>
+<div class="card"><h3 style="margin-top:0">Why each piece exists</h3>
+<ul class="tight">
+<li><strong>Why a relay?</strong> We must never modify AWSIM or Autoware. The relay sits <em>between</em> them, forwarding sensor messages byte-identically — so dropping or delaying them later is a pure insertion, and the no-bypass proof guarantees no data sneaks around it.</li>
+<li><strong>Why independent ground truth?</strong> If GNSS is faulted, Autoware's own position belief is exactly what's being broken — so the stack's self-report can't be the judge. A separate exporter publishes real pose/speed/contacts straight from the simulator physics, on a path that never touches the relay.</li>
+<li><strong>Why two configurations?</strong> The research question: does the MRM <code>comfortable_stop</code> setting change fault outcomes? Same scenario, seed, map and criteria — only that one flag differs.</li>
+<li><strong>Why so many gates?</strong> Each verified layer (transport → stack startup → engagement → baseline drive → relay) had to be proven safe and evidence-backed before adding the next, so a fault result can never be an artifact of broken plumbing.</li>
+</ul></div>
+</div>
+
+<h2 class="sechead">The pipeline — anatomy of one experiment run</h2>
+<p class="note">The concrete sequence a single run follows, end to end. Example: <em>"GNSS loss at t=10 s for 5 s on the 13.37 m Shinjuku route, comfortable_stop enabled."</em> Green numbers = already proven live (manually, Phase 1); blue numbers = remaining automation (Phases 2–5).</p>
+<ol class="runsteps">
+<li class="done"><span class="tag done">PROVEN</span><strong>Launch the pinned environment.</strong> AWSIM player starts on Windows; the pinned Autoware container starts in WSL; the transport bridge and sensor relay connect them (TCP 42 → UDP 43 → relay → Autoware). Preflight verifies GPU, DDS, clock advancement and checksums.</li>
+<li class="done"><span class="tag done">PROVEN</span><strong>Reach readiness, passively.</strong> Localization initializes, the frozen route is accepted, a fresh trajectory exists and command readers are matched — all checked <em>before</em> any motion is requested.</li>
+<li class="done"><span class="tag done">PROVEN</span><strong>Engage with guards.</strong> Autonomous mode is requested abort-first: a 2.0 m/s planning cap, displacement/speed abort limits, and a STOP + emergency-brake fallback that stays armed for the whole run.</li>
+<li class="done"><span class="tag done">PROVEN</span><strong>Drive the baseline window.</strong> The vehicle drives the route while the independent truth exporter streams pose, speed and contact evidence with strict ordering contracts. (This is exactly what P1-06 proved: 13.318 m, goal dwell, STOP at 0.0 m/s.)</li>
+<li><span class="tag todo">PHASE 4</span><strong>Inject the fault on schedule.</strong> At t=10 s the relay stops forwarding GNSS for 5 s (or delays messages, or drops LiDAR). Requested vs <em>actual</em> onset/end are both recorded — "no messages" is never confused with "fault active".</li>
+<li><span class="tag todo">PHASE 4–5</span><strong>Observe the reaction.</strong> Does Autoware raise diagnostics/MRM? Does it execute the fallback (comfortable stop vs emergency stop)? Does the vehicle actually reach a safe state? All answered from truth data, not the stack's own claims.</li>
+<li><span class="tag todo">PHASE 4</span><strong>Restore and verify recovery.</strong> The relay returns to pass-through; the stream must demonstrably recover with no stale delayed messages left behind.</li>
+<li class="done"><span class="tag done">PROVEN</span><strong>Finish safely and tear down.</strong> Route completes (or timeout/abort fires); STOP is independently confirmed at 0.0 m/s; every bridge/relay worker drains cleanly; AWSIM and all owned processes stop; evidence is copied to <code>artifacts/phase1/&lt;run-id&gt;/</code>.</li>
+<li><span class="tag ready">PHASE 2</span><strong>Score the run.</strong> The evaluator combines the truth trace, actual fault evidence and versioned criteria into a result JSON: <code>passed</code>, <code>failed</code>, <code>invalid</code> (bad evidence never becomes a pass) or <code>aborted</code> — written atomically with full provenance (pins, hashes, seed).</li>
+<li><span class="tag todo">PHASE 6</span><strong>Compare and repeat.</strong> The same scenario runs on configuration B; scorecards are compared side by side; five identical runs measure repeatability against the provisional ≤5% variability target.</li>
+</ol>
+<p class="note"><strong>Where we are:</strong> steps 1–4 and 8 are proven live (driven manually through <code>setup.py</code> stages in Phase 1). Step 9's evaluator logic exists offline. Steps 5–7, automation of the whole sequence into one command (Phase 3), and step 10 are the remaining semester scope.</p>
+
+<h2 class="sechead">Transport detail — how data crosses the Windows/WSL boundary (animated)</h2>
+<p class="note">This is the verified plumbing underneath lane 2 of the scope map above.</p>
+<div class="controls">
+<button id="play" class="primary" type="button">Pause</button>
+<label>View <select id="mode"><option value="verified">Verified transport</option><option value="full">Full system / remaining work</option></select></label>
+<label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<span class="note">Illustrative animation · no live connection or commands</span>
+</div>
+<div class="diagram" id="diagram">
+<svg id="flow" viewBox="0 0 1200 585" role="img" aria-labelledby="svgtitle svgdesc">
+<title id="svgtitle">DriveGuard data and control flow</title>
+<desc id="svgdesc">Verified: Windows AWSIM and Autoware completed a guarded 13.37 metre baseline through the TCP-to-UDP bridge, and all five frozen sensor topics crossed the pass-through relay with zero bypass findings.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#51e1bc"/></marker><marker id="future-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#ffcb75"/></marker></defs>
+<text class="lane" x="35" y="40">WINDOWS HOST</text><text class="lane" x="335" y="40">WSL / PINNED LINUX CONTAINER</text>
+<path d="M300 25V555" stroke="#34465e" stroke-dasharray="4 7"/>
+<path id="tcp" class="wire" d="M255 170H345" marker-end="url(#arrow)"/>
+<path id="udp" class="wire" d="M565 170H650" marker-end="url(#arrow)"/>
+<path id="receivers" class="wire verified-only" d="M870 170H945" marker-end="url(#arrow)"/>
+<text class="label" x="266" y="147">TCP 42</text><text class="label" x="578" y="147">UDP 43</text>
+<g class="node verified" transform="translate(35 110)"><rect width="220" height="120" rx="12"/><text class="status" x="18" y="28">VERIFIED</text><text class="title" x="18" y="57">Windows AWSIM</text><text class="detail" x="18" y="82">Unity · RTX 4050 · RGL</text><text class="detail" x="18" y="103">Clock, sensors, vehicle state</text></g>
+<g class="node verified" transform="translate(345 110)"><rect width="220" height="120" rx="12"/><text class="status" x="18" y="28">BRIDGE CHECK PASSED</text><text class="title" x="18" y="57">Transport bridge</text><text class="detail" x="18" y="82">Localhost TCP endpoint</text><text class="detail" x="18" y="103">Domain 42 ↔ domain 43</text></g>
+<g class="node verified" transform="translate(650 110)"><rect width="220" height="120" rx="12"/><text class="status" x="18" y="28">MULTI-PROCESS CHECK</text><text class="title" x="18" y="57">Linux UDP network</text><text class="detail" x="18" y="82">Private loopback domain 43</text><text class="detail" x="18" y="103">Independent participants</text></g>
+<g class="node verified verified-only" transform="translate(945 110)"><rect width="220" height="120" rx="12"/><text class="status" x="18" y="28">VERIFIED</text><text class="title" x="18" y="57">Two receivers</text><text class="detail" x="18" y="82">Clock advancement</text><text class="detail" x="18" y="103">Nonempty LiDAR samples</text></g>
+<path id="evidence" class="wire" d="M455 230V315H455V370" marker-end="url(#arrow)"/>
+<g class="node verified" transform="translate(345 370)"><rect width="220" height="110" rx="12"/><text class="status" x="18" y="28">CAPTURED</text><text class="title" x="18" y="57">Evidence &amp; logs</text><text class="detail" x="18" y="83">JSON · QoS · sample counts</text></g>
+<text class="label" x="468" y="311">Observed transport results</text>
+<g class="planned">
+<path id="toauto" class="wire future" d="M760 230V285H1055V335" marker-end="url(#future-arrow)"/>
+<path id="commands" class="wire future" d="M1055 445V525H145V230" marker-end="url(#future-arrow)"/>
+<text class="label" x="626" y="547">Guarded command path and bounded baseline verified</text>
+<g class="node verified" transform="translate(945 335)"><rect width="220" height="110" rx="12"/><text class="status" x="18" y="28">P1-06 BASELINE PASSED</text><text class="title" x="18" y="57">Autoware</text><text class="detail" x="18" y="83">13.37 m route + STOP</text></g>
+<g class="node pending" transform="translate(35 370)"><rect width="220" height="110" rx="12"/><text class="status" x="18" y="28">RELAY VERIFIED · FAULTS PENDING</text><text class="title" x="18" y="57">Scenario &amp; faults</text><text class="detail" x="18" y="83">Pass-through proven · no fault yet</text></g>
+<path id="faults" class="wire future" d="M255 400H290V275H700V230" marker-end="url(#future-arrow)"/>
+<g class="node offline" transform="translate(650 370)"><rect width="220" height="110" rx="12"/><text class="status" x="18" y="28">OFFLINE CORE TESTED</text><text class="title" x="18" y="57">Evaluator</text><text class="detail" x="18" y="83">Live evidence wiring pending</text></g>
+<path id="evaluate" class="wire future" d="M565 425H650" marker-end="url(#future-arrow)"/>
+<text class="label" x="590" y="406">Future</text>
+</g>
+<circle class="packet" r="5"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#tcp"/></animateMotion></circle>
+<circle class="packet" r="5"><animateMotion dur="3s" begin="1s" repeatCount="indefinite"><mpath href="#udp"/></animateMotion></circle>
+<circle class="packet verified-only" r="5"><animateMotion dur="3s" begin="2s" repeatCount="indefinite"><mpath href="#receivers"/></animateMotion></circle>
+<circle class="packet" r="4"><animateMotion dur="4s" repeatCount="indefinite"><mpath href="#evidence"/></animateMotion></circle>
+<g class="planned"><circle r="5" fill="#ffcb75"><animateMotion dur="4s" repeatCount="indefinite"><mpath href="#toauto"/></animateMotion></circle><circle r="4" fill="#ffcb75"><animateMotion dur="8s" repeatCount="indefinite"><mpath href="#commands"/></animateMotion></circle><circle r="4" fill="#ffcb75"><animateMotion dur="5s" repeatCount="indefinite"><mpath href="#evaluate"/></animateMotion></circle></g>
+</svg>
+<div class="legend"><span><i class="dot" style="background:var(--green)"></i>Verified bounded flow</span><span><i class="dot" style="background:var(--blue)"></i>Implemented offline</span><span><i class="dot" style="background:var(--amber)"></i>Pending integration / illustrative planned flow</span><span><i class="dot" style="background:#ff7e90"></i>Failed check / diagnosis pending</span></div>
+</div>
+<div class="cards"><section class="card"><div class="step-buttons" aria-label="Explore flow steps"><button type="button" data-step="0">1</button><button type="button" data-step="1">2</button><button type="button" data-step="2">3</button><button type="button" data-step="3">4</button><button type="button" data-step="4">5</button></div><h2 id="step-title"></h2><p id="step-text"></p></section><section class="card"><h2>What is actually verified?</h2><p><strong>Direct sustained test:</strong> 10,601 clock messages and 1,113 LiDAR clouds.</p><p><strong>Bridge test:</strong> two independent UDP receivers passed; reverse canary reached the TCP domain.</p><p class="note"><strong>P1-06 DONE:</strong> guarded route baseline completed through the command bridge. <strong>P1-07 DONE:</strong> all five frozen sensor topics crossed the pass-through relay with a zero-failure no-bypass endpoint check. Live fault scoring and the full camera/recognition profile remain pending.</p><p class="note"><strong>P1-04 DONE:</strong> 61 topic contracts and 27 API schemas captured. <a href="p1-04-acceptance.md">Acceptance and limitations</a>. <strong>P1-05 DONE:</strong> independent producer and goal contracts qualified. <a href="p1-05-acceptance.md">Truth acceptance and limits</a>.</p></section></div>
+<p class="note"><strong>Latest P1-07 result:</strong> run <code>autoware-bridge-20261103T185014830363Z</code> proved the pass-through relay: the bridge published the five frozen sensor topics to <code>/driveguard/relay/...</code> names and <code>driveguard_sensor_relay</code> republished them byte-identically — 2,035+ LiDAR clouds, 204 GNSS poses each and 6,116 IMU samples crossed with a clean worker drain. The 64-topic endpoint capture passed the relayed no-bypass check with zero failures; worst enqueue-to-publish relay time was 0.108 s (PointCloud2 under load). A pass-through latency budget (D-05) still needs agreement before Phase 4 faults.</p>
+<p class="note"><strong>Latest P1-06 result:</strong> run <code>autoware-bridge-20261103T155142313217Z</code> passed the frozen 13.37 m route. Peak independent-truth speed was 2.061 m/s and displacement 13.318 m under a 2.0 m/s planning cap and unchanged 3.0 m/s abort guard. The two-second stopped-goal dwell passed with zero reordered samples, STOP was confirmed at 0.0 m/s, the cap cleared, and AWSIM/bridge cleanup completed.</p>
+<section class="overview">
+<h2>Project at a glance</h2>
+<p class="lede"><strong>DriveGuard</strong> measures how an unmodified, pinned <strong>Autoware</strong> stack detects, tolerates and recovers from injected sensor faults — <strong>LiDAR dropout, GNSS loss and message delay</strong> — while driving in the <strong>AWSIM</strong> simulator, and scores every run against <strong>independent simulator ground truth</strong> rather than the stack's self-report. Two Autoware configurations (<code>comfortable_stop_enabled</code> vs <code>comfortable_stop_disabled</code>) are compared under identical scenarios, seeds and criteria.</p>
+<div class="grid2">
+<div class="card"><h3 style="margin-top:0">How it works</h3>
+<ul class="tight">
+<li><strong>Simulate:</strong> Windows-native AWSIM (Unity 6.6 rebuild, Robotec GPU LiDAR, Shinjuku map) publishes clock, LiDAR, camera, GNSS, IMU and vehicle state.</li>
+<li><strong>Transport:</strong> a localhost Cyclone&nbsp;DDS TCP link (domain 42) crosses the Windows/WSL boundary into an allowlisted bridge that republishes on an isolated UDP domain 43 — firewall unchanged, commands opt-in.</li>
+<li><strong>Relay:</strong> five frozen sensor topics pass through a byte-identical relay — the future fault-injection point. Ground truth and clock never cross it.</li>
+<li><strong>Drive:</strong> the pinned Autoware container (ROS&nbsp;2 Humble) initializes localization, accepts a frozen route and drives under guarded caps with a mandatory STOP/emergency fallback.</li>
+<li><strong>Judge:</strong> a separate truth-exporter player publishes independent pose/speed/contact evidence with session/epoch ordering contracts; the offline evaluator scores outcomes. A stack self-report alone never decides a verdict.</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">Verified data path</h3>
+<p class="flowline"><b>AWSIM (Windows)</b><span class="sep">→</span>TCP 42<span class="sep">→</span><b>Transport bridge</b><span class="sep">→</span>UDP 43<span class="sep">→</span><b>Sensor relay</b> (5 topics)<span class="sep">→</span><b>Autoware</b><span class="sep">→</span>AD API route/engage<span class="sep">→</span>commands back over the bridge<span class="sep">→</span><b>AWSIM</b></p>
+<p class="flowline"><b>Truth exporter</b><span class="sep">→</span><code>/driveguard/ground_truth</code><span class="sep">→</span><b>goal/abort contracts</b><span class="sep">→</span>per-run evidence in <code>artifacts/phase1/</code></p>
+<p class="note">Profile caveat: all live qualification so far used the <strong>camera-excluded, empty-road-perception</strong> launch profile on an RTX&nbsp;4050 (6&nbsp;GB, below the 8&nbsp;GB reference). The full camera/recognition profile and sustained driving remain unqualified.</p></div>
+</div>
+
+<h2 style="margin-top:28px">Phase progress — 12 of 46 tracker tasks done</h2>
+<p class="lede">Statuses come from the <a href="project-tracker.md">execution tracker</a>; each phase closes only through its gate.</p>
+<div class="grid2">
+<div class="phase"><h4>Phase 0 — Local baseline &amp; packaging <span class="tag done">5/5 DONE</span></h4><div class="bar"><i style="--p:100%"></i></div><p>Pinned dev environment, 22 passing tests, Ruff, installable wheel with bundled scenario data. <strong>Gate met:</strong> fresh environment installs and verifies offline.</p></div>
+<div class="phase"><h4>Phase 1 — Host, config &amp; live interfaces <span class="tag done">7/7 DONE</span></h4><div class="bar"><i style="--p:100%"></i></div><p>Host qualified, pinned image built, A/B configs chosen, 61 topic contracts + 27 AD API schemas captured, independent truth qualified, guarded 13.37&nbsp;m baseline driven, relay pass-through proven with zero bypass. <strong>Gate met</strong> in the documented profile.</p></div>
+<div class="phase"><h4>Phase 2 — Offline contracts &amp; results <span class="tag ready">0/6 · P2-01 READY</span></h4><div class="bar ready"><i style="--p:8%"></i></div><p>Versioned scenario/result schemas, evaluator edge-case audit, atomic result writes, validation/evaluation CLI, fixtures. <strong>Gate:</strong> schema-valid reproducible offline results; no ROS imports in core.</p></div>
+<div class="phase"><h4>Phase 3 — Automated baseline <span class="tag todo">0/5 TODO</span></h4><div class="bar"><i style="--p:0%"></i></div><p>Runner state machine, AD API adapter, evidence monitor, ROS packaging and one-command run. <strong>Gate:</strong> route → scored JSON automatically, without faults.</p></div>
+<div class="phase"><h4>Phase 4 — Sensor fault relay <span class="tag todo">0/6 TODO</span></h4><div class="bar"><i style="--p:0%"></i></div><p>Groundwork done: P1-07 proved pass-through and no-bypass; inventory frozen. Next: GNSS loss, bounded message delay, LiDAR dropout, actual-onset recording and recovery. <strong>Gate:</strong> all three faults measurably affect and restore their streams.</p></div>
+<div class="phase"><h4>Phase 5 — Scoring &amp; recovery qualification <span class="tag todo">0/6 TODO</span></h4><div class="bar"><i style="--p:0%"></i></div><p>Calibrated thresholds, evaluator wiring to live evidence, operator abort, watchdog/failure paths, scorecards, recovery matrix. <strong>Gate:</strong> passed/failed/invalid/timeout/abort are distinguishable and auditable.</p></div>
+<div class="phase"><h4>Phase 6 — A/B comparison &amp; repeatability <span class="tag todo">0/5 TODO</span></h4><div class="bar"><i style="--p:0%"></i></div><p>Comparison contract, non-comparable-run rejection, A/B scorecards, five-run repeatability against the provisional ≤5% variability target. <strong>Gate:</strong> comparable evidence for both configurations.</p></div>
+<div class="phase"><h4>Phase 7 — CI, release &amp; handoff <span class="tag todo">0/6 TODO</span></h4><div class="bar"><i style="--p:0%"></i></div><p>PR CI, self-hosted GPU runner, nightly fault matrix, documentation, second-operator reproduction, release manifest. <strong>Gate:</strong> another team member reproduces the workflow.</p></div>
+</div>
+
+<h2 style="margin-top:28px">Verified evidence highlights</h2>
+<table class="detail-table">
+<tr><th>Result</th><th>Run / evidence</th><th>Key numbers</th></tr>
+<tr><td><strong>P1-07 relay pass-through + no bypass</strong></td><td><code>autoware-bridge-20261103T185014830363Z</code> · <code>p107-no-bypass.json</code></td><td>2,035+ LiDAR clouds (1.76&nbsp;GB), 6,116 IMU, 204 GNSS crossed the relay; zero bypass findings; worst relay call 0.108&nbsp;s</td></tr>
+<tr><td><strong>P1-06 guarded route baseline</strong></td><td><code>autoware-bridge-20261103T155142313217Z</code></td><td>13.318&nbsp;m displacement, 2.061&nbsp;m/s peak under 2.0&nbsp;m/s cap, 2&nbsp;s goal dwell, STOP at 0.0&nbsp;m/s, clean teardown</td></tr>
+<tr><td><strong>Emergency-brake fallback</strong></td><td><code>autoware-bridge-20261103T133224179278Z</code></td><td>132 emergency commands, STOP confirmed, latch cleared, 0.686&nbsp;m/s peak</td></tr>
+<tr><td><strong>Interface contracts (P1-04)</strong></td><td><code>startup.json</code> captures · <a href="runtime-interfaces.md">runtime-interfaces.md</a></td><td>61 topic contracts, 27 AD API service schemas, endpoint QoS</td></tr>
+<tr><td><strong>Independent truth (P1-05)</strong></td><td><a href="ground-truth-contract.md">ground-truth contract</a> · <a href="truth-exporter.md">truth exporter</a></td><td>Session/epoch ordering, reorder-tolerant goal dwell, physics/contact fixture qualified</td></tr>
+<tr><td><strong>Sustained transport</strong></td><td><code>windows-wsl-dds-20261101T030557303854Z</code></td><td>10,601 clock + 1,113 LiDAR messages, ~96.7 / 10.3&nbsp;Hz, no TCP write abandonment</td></tr>
+<tr><td><strong>Offline suite</strong></td><td><code>scripts/check.py</code></td><td>22 core tests + relay/planner/scope/truth/controller suites, Ruff, wheel install verification</td></tr>
+</table>
+
+<h2 style="margin-top:28px">Key components</h2>
+<table class="detail-table">
+<tr><th>Component</th><th>Where</th><th>Status</th></tr>
+<tr><td><strong>Setup orchestrator</strong> (stages incl. <code>relay-passthrough</code>)</td><td><a href="../setup.py">setup.py</a></td><td>Verified across P1 stages</td></tr>
+<tr><td><strong>Transport bridge</strong> TCP&nbsp;42 ↔ UDP&nbsp;43, allowlisted routes, opt-in commands, <code>local_topic</code> relay remaps</td><td><a href="../scripts/ros_transport_bridge.py">ros_transport_bridge.py</a> · <a href="../config/dds/windows-bridge-routes.json">routes</a></td><td>Verified</td></tr>
+<tr><td><strong>Sensor relay</strong> — byte-identical pass-through on 5 frozen targets</td><td><a href="../scripts/sensor_relay.py">sensor_relay.py</a> · <a href="../config/dds/relay-inventory.json">relay inventory</a></td><td>Pass-through verified; fault logic not implemented</td></tr>
+<tr><td><strong>No-bypass verifier</strong> (<code>direct</code>/<code>relayed</code> endpoint-graph modes)</td><td><a href="../scripts/check_relay_no_bypass.py">check_relay_no_bypass.py</a></td><td>Verified on live and retained captures</td></tr>
+<tr><td><strong>Run harness</strong> — bounded bridge/receiver/Autoware sessions and evidence export</td><td><a href="../scripts/check_autoware_bridge.py">check_autoware_bridge.py</a> · <a href="../scripts/autoware_startup_supervisor.py">startup supervisor</a></td><td>Verified across P1-02…P1-07</td></tr>
+<tr><td><strong>Guarded engagement/route control</strong> with abort-first STOP and emergency escalation</td><td><a href="../scripts/controlled_engagement.py">controlled_engagement.py</a></td><td>Verified (bounded runs)</td></tr>
+<tr><td><strong>Truth contracts</strong> — frame validation, ordering, goal dwell</td><td><a href="../scripts/truth_contract.py">truth_contract.py</a> · <a href="../scripts/truth_goal.py">truth_goal.py</a></td><td>Tested + live-qualified</td></tr>
+<tr><td><strong>Offline core</strong> — scenario parser and evaluator package</td><td><code>src/driveguard_core/</code></td><td>Offline tested; live evidence wiring pending (Phase 2/5)</td></tr>
+<tr><td><strong>Pinned environment</strong> — Autoware + patches, AWSIM source, map/model pins</td><td><a href="../Dockerfile">Dockerfile</a> · <a href="../pins.env">pins.env</a> · <code>patches/</code></td><td>Image built and launch-verified</td></tr>
+</table>
+
+<h2 style="margin-top:28px">Open decisions, caveats and next steps</h2>
+<div class="grid2">
+<div class="card"><h3 style="margin-top:0">Caveats and open decisions</h3>
+<ul class="tight">
+<li><strong>D-05 latency budget:</strong> pass-through relay worst case measured at 0.108&nbsp;s (PointCloud2); an explicit budget must be agreed before Phase 4 fault timing claims.</li>
+<li><strong>Profile scope:</strong> every live gate used the camera-excluded, empty-road-perception profile; camera/recognition and sustained driving are unqualified.</li>
+<li><strong>Hardware:</strong> RTX 4050 6&nbsp;GB VRAM is below the 8&nbsp;GB reference; WSL Vulkan remains unresolved (hence the Windows-native AWSIM build).</li>
+<li><strong>Policy:</strong> Windows firewall unchanged (localhost TCP only); no fault behavior implemented or accepted yet.</li>
+<li><strong>D-06 GPU CI host</strong> and cloud migration remain open.</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">Next steps</h3>
+<ul class="tight">
+<li><strong>P2-01…P2-06:</strong> versioned scenario/result schemas, evaluator edge-case audit, atomic result storage, offline CLI and fixtures (no simulator needed).</li>
+<li><strong>Agree the D-05 latency budget</strong> from the recorded relay evidence.</li>
+<li><strong>Phase 3:</strong> runner state machine and AD API adapter toward the one-command automated baseline.</li>
+<li><strong>Phase 4:</strong> implement GNSS loss, message delay and LiDAR dropout on the proven relay.</li>
+</ul>
+<p class="note">Companion views: <a href="project-tracker.md">execution tracker</a> · <a href="project-planner.html">Gantt planner</a> · <a href="project-scope.html">complete scope register</a> · <a href="phase1-runbook.md">Phase 1 runbook</a> · <a href="implementation-plan.md">implementation plan</a>.</p></div>
+</div>
+</section>
+<footer>Architecture snapshot · November 3, 2026 · Firewall unchanged · This file starts no services and sends no messages.<br>Implementation: <a href="../setup.py">setup.py</a> · <a href="../scripts/ros_transport_bridge.py">transport bridge</a> · <a href="../scripts/sensor_relay.py">sensor relay</a> · <a href="project-tracker.md">project tracker</a></footer>
+</main>
+<script>
+const svg=document.getElementById('flow'), play=document.getElementById('play');
+const steps=[
+ ['1 · Simulator produces data','AWSIM generates clock, LiDAR, camera, GNSS, IMU and vehicle-state messages. Direct sustained clock/LiDAR reception has passed. Moving dots illustrate message direction; they do not represent measured rates.'],
+ ['2 · Cross the Windows / WSL boundary','The Windows participant initiates a localhost TCP connection to port 19542 in WSL. The transport bridge connects TCP domain 42 to Linux UDP domain 43, without changing firewall rules.'],
+ ['3 · Fan out to independent receivers','Two separate UDP receiver processes received advancing clock and nonempty LiDAR clouds. This verifies a small multi-process topology; it does not yet verify the full Autoware deployment.'],
+  ['4 - P1-06 guarded baseline','Autoware completed the frozen 13.37 m lanelet-255 route under a 2.0 m/s planning cap. Independent truth proved the stopped-goal dwell, STOP at 0.0 m/s and clean teardown.'],
+  ['5 - P1-07 relay pass-through','All five frozen sensor topics (LiDAR ×2, GNSS ×2, raw IMU) crossed the byte-identical pass-through relay, and the live endpoint capture passed the no-bypass check with zero failures. Ground truth and clock never cross the relay. Phase 1 is complete; fault behavior is not yet implemented.']
+];
+let running=!matchMedia('(prefers-reduced-motion: reduce)').matches, speed=1, index=0, last=performance.now();
+function showStep(n){index=n;document.getElementById('step-title').textContent=steps[n][0];document.getElementById('step-text').textContent=steps[n][1];document.querySelectorAll('[data-step]').forEach(b=>b.classList.toggle('active',Number(b.dataset.step)===n));}
+function sync(){if(running)svg.unpauseAnimations();else svg.pauseAnimations();play.textContent=running?'Pause':'Play';play.setAttribute('aria-pressed',String(running));}
+play.addEventListener('click',()=>{running=!running;last=performance.now();sync();});
+document.getElementById('mode').addEventListener('change',e=>{document.getElementById('diagram').classList.toggle('full',e.target.value==='full');showStep(e.target.value==='full'?4:0);});
+document.getElementById('speed').addEventListener('change',e=>{speed=Number(e.target.value);last=performance.now();});
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>showStep(Number(b.dataset.step))));
+// Adjust SVG time for speed without inventing application telemetry.
+function frame(now){const delta=Math.min((now-last)/1000,.1);last=now;if(running&&speed!==1)svg.setCurrentTime(Math.max(0,svg.getCurrentTime()+delta*(speed-1)));requestAnimationFrame(frame);}
+showStep(0);sync();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
