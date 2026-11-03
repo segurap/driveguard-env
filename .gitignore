@@ -10,3 +10,4 @@ pytest-cache-files-*/
 build/
 dist/
 artifacts/
+DriveGuard_progress_report.*
