@@ -1,6 +1,0 @@
-# Disposable diagnostic layer; never retag the pinned runtime image.
-FROM driveguard-dev:latest
-USER root
-RUN apt-get update && apt-get install -y --no-install-recommends vulkan-tools mesa-utils \
-    && rm -rf /var/lib/apt/lists/*
-USER dev
