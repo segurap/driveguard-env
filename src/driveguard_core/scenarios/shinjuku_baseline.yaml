@@ -1,0 +1,25 @@
+schema_version: 1
+seed: 0
+clock_domain: simulation
+run_start: autonomous_ready
+configuration_identity: sha256:9757f645c847a5c0849db4277dbfdb000a103fc3a54e3844ceaae0ee453fac9f
+scenario_id: shinjuku_baseline_01
+autoware_configuration: reference
+initial_pose:
+  x: 0.0
+  y: 0.0
+  z: 0.0
+  yaw: 0.0
+destination:
+  x: 25.0
+  y: 4.0
+  z: 0.0
+  yaw: 0.1
+timeout_s: 180.0
+evaluation:
+  stop_speed_threshold_mps: 0.1
+  stopped_duration_s: 2.0
+  max_observation_gap_s: 0.5
+  max_time_to_stop_s: 8.0
+  max_distance_after_fault_m: 15.0
+  require_route_completion: true

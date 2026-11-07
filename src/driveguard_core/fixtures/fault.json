@@ -1,0 +1,56 @@
+{
+  "observations": [
+    {
+      "timestamp_s": 9.5,
+      "x_m": 0.0,
+      "y_m": 0,
+      "speed_mps": 1
+    },
+    {
+      "timestamp_s": 10.0,
+      "x_m": 0.25,
+      "y_m": 0,
+      "speed_mps": 1
+    },
+    {
+      "timestamp_s": 10.5,
+      "x_m": 0.5,
+      "y_m": 0,
+      "speed_mps": 1
+    },
+    {
+      "timestamp_s": 11.0,
+      "x_m": 0.75,
+      "y_m": 0,
+      "speed_mps": 0.05
+    },
+    {
+      "timestamp_s": 11.5,
+      "x_m": 0.75,
+      "y_m": 0,
+      "speed_mps": 0.05
+    },
+    {
+      "timestamp_s": 12.0,
+      "x_m": 0.75,
+      "y_m": 0,
+      "speed_mps": 0.05
+    },
+    {
+      "timestamp_s": 12.5,
+      "x_m": 0.75,
+      "y_m": 0,
+      "speed_mps": 0.05
+    },
+    {
+      "timestamp_s": 13,
+      "x_m": 0.75,
+      "y_m": 0,
+      "speed_mps": 0.05
+    }
+  ],
+  "route_completed": true,
+  "collision_detected": false,
+  "actual_fault_activation_s": 10,
+  "actual_fault_deactivation_s": 12
+}
