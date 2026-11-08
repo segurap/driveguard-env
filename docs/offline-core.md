@@ -9,6 +9,10 @@ Detailed interfaces: [scenario contract](scenario-contract.md) and
 [WBS 2.2](https://github.com/segurap/driveguard-env/issues/11); publication does not
 qualify live producer integration or team acceptance.
 
+The opt-in [baseline capture producer](baseline-evidence-capture.md) connects
+shared controller truth to the offline evidence shape. Its tests are not live
+acceptance, and the extended `run-baseline` host harness is still separate.
+
 ## Install and test
 
 From the repository root, in your development virtual environment:

@@ -21,6 +21,12 @@ from check_windows_wsl_dds import ROOT, configuration, run
 from timestamp_trace import analyze_session
 
 
+def baseline_core_inputs(root):
+    core = root / 'src/driveguard_core/driveguard_core'
+    return {'driveguard_core/' + path.name: path
+            for path in core.iterdir() if path.suffix in ('.py', '.json')}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-manifest", required=True, type=Path)
@@ -45,6 +51,8 @@ def main():
                         help='Controlled engagement that immediately exercises the emergency STOP fallback')
     parser.add_argument('--route-completion', action='store_true',
                         help='Guarded completion of the frozen route with independent-truth goal and STOP fallback')
+    parser.add_argument('--baseline-evidence', action='store_true',
+                        help='Opt-in passive active-window truth capture; requires --route-completion')
     parser.add_argument('--empty-road-perception', action='store_true',
                         help='Low-memory empty-object profile; engagement-readiness/controlled-engagement only')
     parser.add_argument('--relay', action='store_true',
@@ -55,6 +63,8 @@ def main():
     parser.add_argument("--sustained", action="store_true",
                         help="Full-window transport-only observation; no Autoware or vehicle commands")
     args = parser.parse_args()
+    if args.baseline_evidence and not args.route_completion:
+        parser.error('--baseline-evidence requires --route-completion')
     if args.vector_map_heightfit and not args.autoware:
         parser.error('--vector-map-heightfit requires --autoware')
     if args.route_candidate and (not args.autoware or not args.route_candidate.is_file()):
@@ -251,6 +261,9 @@ def main():
                            'controlled_engagement.py': ROOT/'scripts/controlled_engagement.py',
                            'review_localization_readiness.py': ROOT/'scripts/review_localization_readiness.py',
                            'truth_goal.py': ROOT/'scripts/truth_goal.py'})
+        if args.baseline_evidence:
+            inputs.update(baseline_core_inputs(ROOT))
+            run(docker + ['exec', 'driveguard-dev', 'mkdir', '-p', remote + '/driveguard_core'])
         report["input_sha256"] = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in inputs.items()}
         for name, path in inputs.items():
             run(docker + ["cp", host_path(path), "driveguard-dev:" + remote + "/" + name])
@@ -265,6 +278,9 @@ def main():
         if args.engagement_readiness or args.controlled_engagement or args.route_completion:
             run(docker + ['exec', 'driveguard-dev', 'python3', '-m', 'py_compile',
                           remote + '/engagement_readiness.py', remote + '/controlled_engagement.py'])
+        if args.baseline_evidence:
+            run(docker + ['exec', 'driveguard-dev', 'python3', '-m', 'py_compile',
+                          remote + '/driveguard_core/capture.py', remote + '/driveguard_core/monitor.py'])
         if args.relay:
             run(docker + ['exec', 'driveguard-dev', 'python3', '-m', 'py_compile', remote + '/relay.py'])
         if args.autoware:
@@ -455,7 +471,8 @@ def main():
                               +'/route-completion.json --seconds '+str(args.seconds-10)
                               +' --engaged-seconds 60 --maximum-speed 3 --velocity-limit 2 '
                               +'--maximum-distance '
-                              +str(maximum_distance)+' --goal-candidate '+remote+'/route-candidate.json')
+                              +str(maximum_distance)+' --goal-candidate '+remote+'/route-candidate.json'
+                              +(' --capture-evidence' if args.baseline_evidence else ''))
                 route_output = (directory/'route_check.log').open(encoding='utf-8', errors='replace')
                 files.append(route_output)
                 readiness_output = ((directory/'engagement_readiness.log').open(encoding='utf-8', errors='replace')
@@ -557,7 +574,17 @@ def main():
                 if args.route_completion:
                     processes['route_completion'].wait(timeout=15)
                     copy_out('route-completion.json')
+                    if args.baseline_evidence:
+                        copy_out('baseline-evidence.json')
                     completion = json.loads((directory/'route-completion.json').read_text())
+                    if args.baseline_evidence:
+                        report['baseline_capture_issues'] = completion.get('baseline_capture_issues')
+                        report['clock_origin_s'] = completion.get('clock_origin_s')
+                        evidence = json.loads((directory/'baseline-evidence.json').read_text())
+                        if (completion.get('baseline_capture_issues') != []
+                                or completion.get('clock_origin_s') is None
+                                or len(evidence.get('observations', [])) < 2):
+                            raise RuntimeError('Requested baseline capture is incomplete; inspect retained evidence')
                     report['engage_requested'] = completion.get('engage_requested', False)
                     report['stop_requested'] = completion.get('stop_requested', False)
                     report['stop_confirmed'] = completion.get('stop_confirmed', False)
@@ -659,6 +686,8 @@ def main():
                       else 'controlled-engagement.json'), required=False)
         if args.route_completion and 'route_completion' in processes:
             copy_out('route-completion.json', required=False)
+            if args.baseline_evidence and copy_out('baseline-evidence.json', required=False) != 0:
+                report['baseline_evidence_export_error'] = 'active-window evidence file unavailable'
         if args.relay and 'relay' in processes:
             copy_out('relay.json', required=False)
         if args.autoware and "autoware" in processes:

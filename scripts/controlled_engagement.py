@@ -102,12 +102,20 @@ def main():
                         help='Route-completion planning cap; must be below --maximum-speed')
     parser.add_argument('--goal-candidate', type=Path,
                         help='Complete this frozen candidate goal using independent truth before STOP')
+    parser.add_argument('--capture-evidence', action='store_true',
+                        help='Passively capture baseline truth after autonomous readiness; requires a goal')
     parser.add_argument('--emergency-after-seconds', type=float, default=2.0,
                         help='Escalate a moving STOP to emergency after this delay (default: 2)')
     args = parser.parse_args()
     if args.emergency_after_seconds < 0:
         parser.error('--emergency-after-seconds must be nonnegative')
     route_completion = args.goal_candidate is not None
+    if args.capture_evidence and not route_completion:
+        parser.error('--capture-evidence requires --goal-candidate')
+    capture_type = None
+    if args.capture_evidence:
+        from driveguard_core.capture import BaselineCapture
+        capture_type = BaselineCapture
     if route_completion:
         if args.velocity_limit is None:
             parser.error('--velocity-limit is required with --goal-candidate')
@@ -142,9 +150,13 @@ def main():
     started, stable_since, next_discovery, next_log = time.monotonic(), None, 0.0, 0.0
     autonomous_requested = False
     velocity_limit_applied = False
+    capture = None
 
     def save():
         report['topics'] = topics
+        if args.capture_evidence:
+            from driveguard_core.capture import save_capture
+            save_capture(capture, args.output.parent / 'baseline-evidence.json', report)
         args.output.write_text(json.dumps(report, indent=2), encoding='utf-8')
 
     def receive(name, message):
@@ -262,11 +274,15 @@ def main():
             raise RuntimeError('AUTONOMOUS mode was not observed')
         report['autonomous_observed'] = True
         engaged_started = time.monotonic()
+        if capture_type:
+            capture = capture_type(engaged_started, topics, args.engaged_seconds)
         maximum_observed_speed, maximum_observed_distance = 0.0, 0.0
         last_goal_truth_token = None
         while time.monotonic() - engaged_started < args.engaged_seconds:
             rclpy.spin_once(node, timeout_sec=0.05)
             now = time.monotonic()
+            if capture:
+                capture.update(topics, now)
             available_memory = memory_available_kib()
             report['memory_available_mib'] = round(available_memory / 1024, 1)
             reasons = abort_reasons(
@@ -285,6 +301,8 @@ def main():
                         report['goal_tracker_state'] = goal_state
                         if goal_state is True:
                             report['goal_completed'] = True
+                            if capture:
+                                capture.goal_completed()
                             break
                     finally:
                         report['dropped_reordered_truth_samples'] = goal_tracker.dropped_reordered
@@ -299,14 +317,22 @@ def main():
         report.update(maximum_observed_speed_mps=maximum_observed_speed,
                       maximum_observed_distance_m=maximum_observed_distance,
                       engaged_observation_seconds=time.monotonic() - engaged_started)
+    except KeyboardInterrupt:
+        report.update(status='aborting', error='operator interrupted controlled engagement')
     except Exception as error:
         report.update(status='aborting', error=str(error))
     finally:
         if autonomous_requested:
             try:
                 report['stop_requested'] = True
+                if capture and not report.get('goal_completed'):
+                    capture.request_stop()
                 call('change_to_stop')
+                if capture and capture.aborted:
+                    capture.stop_delivered(True)
             except Exception as stop_error:
+                if capture and capture.aborted:
+                    capture.stop_delivered(False)
                 report['stop_error'] = str(stop_error)
                 try:
                     report['disable_control_requested'] = True
