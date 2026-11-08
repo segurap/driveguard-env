@@ -4,6 +4,11 @@ This contribution adds a Python 3.10+ core for versioned scenarios, evidence
 scoring, validated results and recorded-run comparison. The offline commands do
 not require ROS, AWSIM, Docker or a GPU. PyYAML is the runtime dependency.
 
+Detailed interfaces: [scenario contract](scenario-contract.md) and
+[result contract](result-contract.md). Shared delivery is tracked under
+[WBS 2.2](https://github.com/segurap/driveguard-env/issues/11); publication does not
+qualify live producer integration or team acceptance.
+
 ## Install and test
 
 From the repository root, in your development virtual environment:
