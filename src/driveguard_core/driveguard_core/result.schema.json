@@ -1,0 +1,262 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "scenario_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "configuration_identity": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "software_identity": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "map_identity": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "scenario_sha256",
+        "configuration_identity",
+        "software_identity",
+        "map_identity"
+      ],
+      "additionalProperties": false
+    },
+    "scenario": {
+      "type": "object"
+    },
+    "clock": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "const": "simulation"
+        },
+        "run_start": {
+          "const": "autonomous_ready"
+        },
+        "origin_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "domain",
+        "run_start",
+        "origin_s"
+      ],
+      "additionalProperties": false
+    },
+    "fault": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": [
+                "gnss_loss",
+                "lidar_dropout",
+                "message_delay"
+              ]
+            },
+            "target_interface": {
+              "type": "string",
+              "minLength": 1
+            },
+            "requested_activation_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "requested_duration_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "requested_delay_ms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "actual_activation_s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "actual_deactivation_s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "target_interface",
+            "requested_activation_s",
+            "requested_duration_s",
+            "requested_delay_ms",
+            "actual_activation_s",
+            "actual_deactivation_s"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "time_to_stop_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "distance_after_fault_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "route_completed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "collision_detected": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "stop_request_time_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "stop_request_delivered": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "time_to_stop_s",
+        "distance_after_fault_m",
+        "route_completed",
+        "collision_detected",
+        "stop_request_time_s",
+        "stop_request_delivered"
+      ],
+      "additionalProperties": false
+    },
+    "units": {
+      "const": {
+        "time": "s",
+        "distance": "m",
+        "delay": "ms"
+      }
+    },
+    "evidence_quality": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "incomplete"
+          ]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "status",
+        "issues"
+      ],
+      "additionalProperties": false
+    },
+    "outcome": {
+      "enum": [
+        "passed",
+        "failed",
+        "aborted",
+        "invalid"
+      ]
+    },
+    "explanation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "provenance",
+    "scenario",
+    "clock",
+    "fault",
+    "metrics",
+    "units",
+    "evidence_quality",
+    "outcome",
+    "explanation",
+    "artifacts"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

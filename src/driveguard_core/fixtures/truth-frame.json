@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "session_id": "3d86c1a3222d443c949de482598bc9db",
+  "epoch": 0,
+  "sequence": 1129,
+  "stamp_sec": 123,
+  "stamp_nanosec": 898146726,
+  "frame_id": "map",
+  "child_frame_id": "awsim_ego_body",
+  "sampling_phase": "LateUpdate",
+  "pose_reference_path": "AutowreSimulationDemo/EgoVehicle/Lexus RX450h 2015",
+  "rigidbody_path": "AutowreSimulationDemo/EgoVehicle/Lexus RX450h 2015",
+  "physics_fixed_time_seconds": 123.88991220946711,
+  "position_m": {
+    "x": 81388.421875,
+    "y": 49924.28125,
+    "z": 41.39072799682617
+  },
+  "linear_velocity_body_mps": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+  },
+  "angular_velocity_body_radps": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+  },
+  "orientation": {
+    "x": 0.0012045629555359483,
+    "y": -0.0042997389100492,
+    "z": -0.28861236572265625,
+    "w": -0.957435667514801
+  },
+  "active_contact_count": 0,
+  "contacts": [],
+  "initial_contact_state_known": true,
+  "collision_truth_qualified": true,
+  "base_link_mapping_qualified": true,
+  "qualification_case": "normal",
+  "base_link_offset_body_m": {
+    "x": 6.813235813751817e-06,
+    "y": 3.670153091661632e-06,
+    "z": 0.0400000661611557
+  },
+  "contact_query_complete": true,
+  "collision_seen_in_epoch": false,
+  "qualification_stamp_offset_seconds": 0,
+  "collision_policy_id": "ego-nonwheel-body-v1"
+}

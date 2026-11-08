@@ -9,6 +9,11 @@ from driveguard_core.scenario import FaultType, load_scenario, scenario_from_map
 
 def valid_scenario() -> dict:
     return {
+        "schema_version": 1,
+        "seed": 0,
+        "clock_domain": "simulation",
+        "run_start": "autonomous_ready",
+        "configuration_identity": "sha256:" + "a" * 64,
         "scenario_id": "shinjuku_baseline_01",
         "autoware_configuration": "reference",
         "initial_pose": {"x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0},
@@ -26,6 +31,52 @@ def valid_scenario() -> dict:
 
 
 class ScenarioParsingTests(unittest.TestCase):
+    def test_preserves_versioned_execution_contract(self) -> None:
+        data = valid_scenario()
+        data["seed"] = 4294967295
+        scenario = scenario_from_mapping(data)
+        self.assertEqual(scenario.schema_version, 1)
+        self.assertEqual(scenario.seed, 4294967295)
+        self.assertEqual(scenario.clock_domain, "simulation")
+        self.assertEqual(scenario.run_start, "autonomous_ready")
+        self.assertEqual(scenario.configuration_identity, data["configuration_identity"])
+
+    def test_rejects_missing_or_unsupported_versions(self) -> None:
+        for version in (None, 0, 2, True, 1.0, "1"):
+            with self.subTest(version=version):
+                data = valid_scenario()
+                data["schema_version"] = version
+                with self.assertRaisesRegex(ValueError, "schema_version"):
+                    scenario_from_mapping(data)
+        data = valid_scenario()
+        del data["schema_version"]
+        with self.assertRaisesRegex(ValueError, "schema_version"):
+            scenario_from_mapping(data)
+
+    def test_rejects_invalid_execution_metadata(self) -> None:
+        cases = {
+            "seed": (None, True, -1, 4294967296, 1.0, "0"),
+            "clock_domain": (None, "wall", ""),
+            "run_start": (None, "process_launch", ""),
+            "configuration_identity": (None, "reference", "sha256:" + "g" * 64),
+        }
+        for field, values in cases.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    data = valid_scenario()
+                    data[field] = value
+                    with self.assertRaisesRegex(ValueError, field):
+                        scenario_from_mapping(data)
+            data = valid_scenario()
+            del data[field]
+            with self.assertRaisesRegex(ValueError, field):
+                scenario_from_mapping(data)
+
+    def test_explicit_null_fault_is_baseline(self) -> None:
+        data = valid_scenario()
+        data["fault"] = None
+        self.assertIsNone(scenario_from_mapping(data).fault)
+
     def test_parses_baseline_scenario(self) -> None:
         scenario = scenario_from_mapping(valid_scenario())
         self.assertEqual(scenario.scenario_id, "shinjuku_baseline_01")

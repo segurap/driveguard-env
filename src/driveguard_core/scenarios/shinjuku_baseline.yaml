@@ -1,3 +1,8 @@
+schema_version: 1
+seed: 0
+clock_domain: simulation
+run_start: autonomous_ready
+configuration_identity: sha256:9757f645c847a5c0849db4277dbfdb000a103fc3a54e3844ceaae0ee453fac9f
 scenario_id: shinjuku_baseline_01
 autoware_configuration: reference
 initial_pose:

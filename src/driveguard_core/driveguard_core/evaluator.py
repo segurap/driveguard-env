@@ -64,10 +64,17 @@ def evaluate_run(scenario: Scenario, evidence: RunEvidence) -> EvaluationResult:
     """
     observations = tuple(evidence.observations)
     issues = _evidence_issues(scenario, evidence, observations)
-    metrics = _metrics(scenario, evidence, observations)
+    metrics = _metrics(scenario, evidence, () if issues else observations)
+    if any(value is not None and not _finite_number(value)
+           for value in (metrics.time_to_stop_s, metrics.distance_after_fault_m)):
+        issues.append("calculated metrics contain non-finite values")
+        metrics = _metrics(scenario, evidence, ())
 
-    if evidence.operator_aborted:
-        return EvaluationResult(Outcome.ABORTED, metrics, "Operator aborted the run.")
+    if evidence.operator_aborted is True or (
+        _finite_number(evidence.stop_request_time_s) and 0 <= evidence.stop_request_time_s <= scenario.timeout_s
+    ):
+        return EvaluationResult(Outcome.ABORTED, metrics, "Operator aborted or requested a stop."
+                                + (" " + "; ".join(issues) if issues else ""))
     if issues:
         return EvaluationResult(Outcome.INVALID, metrics, "; ".join(issues))
 
@@ -103,14 +110,30 @@ def _evidence_issues(
     observations: Sequence[VehicleObservation],
 ) -> list[str]:
     issues: list[str] = []
+    if type(evidence.operator_aborted) is not bool:
+        issues.append("operator_aborted must be a boolean")
+    request = evidence.stop_request_time_s
+    if request is not None and (
+        not _finite_number(request) or not 0 <= request <= scenario.timeout_s
+    ):
+        issues.append("stop request time must be finite and within the run")
+    if evidence.stop_request_delivered is not None and type(evidence.stop_request_delivered) is not bool:
+        issues.append("stop request delivery must be boolean or unavailable")
+    if request is None and evidence.stop_request_delivered is not None:
+        issues.append("stop request delivery has no request time")
     if not observations:
         issues.append("no simulator vehicle observations were recorded")
     else:
+        if len(observations) < 2:
+            issues.append("at least two simulator observations are required")
         previous_time: float | None = None
         for observation in observations:
             values = (observation.timestamp_s, observation.x_m, observation.y_m, observation.speed_mps)
-            if any(not math.isfinite(value) for value in values):
+            if any(not _finite_number(value) for value in values):
                 issues.append("simulator observations contain non-finite values")
+                break
+            if not 0 <= observation.timestamp_s <= scenario.timeout_s:
+                issues.append("simulator timestamps must be within the run timeout")
                 break
             if observation.speed_mps < 0:
                 issues.append("simulator observations contain negative speed")
@@ -118,23 +141,41 @@ def _evidence_issues(
             if previous_time is not None and observation.timestamp_s <= previous_time:
                 issues.append("simulator observation timestamps are not strictly increasing")
                 break
+            if (previous_time is not None
+                    and observation.timestamp_s - previous_time > scenario.evaluation.max_observation_gap_s):
+                issues.append("simulator observation gap exceeds the configured bound")
             previous_time = observation.timestamp_s
 
-    if evidence.route_completed is None:
+    if type(evidence.route_completed) is not bool:
         issues.append("route completion evidence is unavailable")
-    if evidence.collision_detected is None:
+    if type(evidence.collision_detected) is not bool:
         issues.append("collision evidence is unavailable")
 
     if scenario.fault is not None:
         activation = evidence.actual_fault_activation_s
-        if activation is None or not math.isfinite(activation):
+        if not _finite_number(activation):
             issues.append("actual fault activation time is unavailable")
-        elif observations:
+        elif not 0 <= activation < scenario.timeout_s:
+            issues.append("actual fault activation must be within the run timeout")
+        elif observations and not issues:
+            if not observations[0].timestamp_s <= activation <= observations[-1].timestamp_s:
+                issues.append("simulator evidence does not cover actual fault activation")
             confirmed_stop = _time_to_confirmed_stop(scenario, observations, activation)
             stop_window_end = activation + scenario.evaluation.max_time_to_stop_s
             if confirmed_stop is None and observations[-1].timestamp_s < stop_window_end:
                 issues.append("simulator evidence ends before the configured stop-evaluation window")
+    elif evidence.actual_fault_activation_s is not None:
+        issues.append("baseline evidence must not contain a fault activation")
     return issues
+
+
+def _finite_number(value: object) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def _metrics(
@@ -146,10 +187,13 @@ def _metrics(
         return RunMetrics(
             time_to_stop_s=None,
             distance_after_fault_m=None,
-            route_completed=evidence.route_completed,
-            collision_detected=evidence.collision_detected,
-            stop_request_time_s=evidence.stop_request_time_s,
-            stop_request_delivered=evidence.stop_request_delivered,
+            route_completed=evidence.route_completed if type(evidence.route_completed) is bool else None,
+            collision_detected=evidence.collision_detected if type(evidence.collision_detected) is bool else None,
+            stop_request_time_s=(evidence.stop_request_time_s
+                                 if _finite_number(evidence.stop_request_time_s)
+                                 and evidence.stop_request_time_s >= 0 else None),
+            stop_request_delivered=(evidence.stop_request_delivered
+                                    if type(evidence.stop_request_delivered) is bool else None),
         )
 
     activation = evidence.actual_fault_activation_s
@@ -158,10 +202,13 @@ def _metrics(
     return RunMetrics(
         time_to_stop_s=None if stop_time is None else stop_time - activation,
         distance_after_fault_m=distance,
-        route_completed=evidence.route_completed,
-        collision_detected=evidence.collision_detected,
-        stop_request_time_s=evidence.stop_request_time_s,
-        stop_request_delivered=evidence.stop_request_delivered,
+        route_completed=evidence.route_completed if type(evidence.route_completed) is bool else None,
+        collision_detected=evidence.collision_detected if type(evidence.collision_detected) is bool else None,
+        stop_request_time_s=(evidence.stop_request_time_s
+                                 if _finite_number(evidence.stop_request_time_s)
+                                 and evidence.stop_request_time_s >= 0 else None),
+        stop_request_delivered=(evidence.stop_request_delivered
+                                    if type(evidence.stop_request_delivered) is bool else None),
     )
 
 

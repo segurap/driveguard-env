@@ -46,6 +46,11 @@ class FaultDefinition:
 
 @dataclass(frozen=True)
 class Scenario:
+    schema_version: int
+    seed: int
+    clock_domain: str
+    run_start: str
+    configuration_identity: str
     scenario_id: str
     autoware_configuration: str
     initial_pose: Pose
@@ -73,10 +78,30 @@ def scenario_from_mapping(data: Any) -> Scenario:
     root = _mapping(data, "scenario")
     _check_keys(
         root,
-        {"scenario_id", "autoware_configuration", "initial_pose", "destination", "timeout_s", "evaluation", "fault"},
+        {"schema_version", "seed", "clock_domain", "run_start", "configuration_identity",
+         "scenario_id", "autoware_configuration", "initial_pose", "destination", "timeout_s", "evaluation", "fault"},
         "scenario",
     )
+    version = root.get("schema_version")
+    if type(version) is not int or version != 1:
+        raise ValueError("scenario.schema_version must be supported integer version 1")
+    seed = root.get("seed")
+    if type(seed) is not int or not 0 <= seed <= 2**32 - 1:
+        raise ValueError("scenario.seed must be an integer between 0 and 4294967295")
+    if root.get("clock_domain") != "simulation":
+        raise ValueError("scenario.clock_domain must be simulation")
+    if root.get("run_start") != "autonomous_ready":
+        raise ValueError("scenario.run_start must be autonomous_ready")
+    identity = _nonempty_string(root, "configuration_identity", "scenario")
+    if (not identity.startswith("sha256:") or len(identity) != 71
+            or any(character not in "0123456789abcdef" for character in identity[7:])):
+        raise ValueError("scenario.configuration_identity must be sha256: followed by 64 lowercase hex digits")
     scenario = Scenario(
+        schema_version=version,
+        seed=seed,
+        clock_domain="simulation",
+        run_start="autonomous_ready",
+        configuration_identity=identity,
         scenario_id=_nonempty_string(root, "scenario_id", "scenario"),
         autoware_configuration=_nonempty_string(root, "autoware_configuration", "scenario"),
         initial_pose=_parse_pose(root.get("initial_pose"), "initial_pose"),
