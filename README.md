@@ -187,6 +187,31 @@ After a lock-file bump, check each patch still applies (the build fails if one d
 To regenerate the lock file from a working checkout: `cd ~/autoware && vcs export --exact src > autoware.lock.repos`.
 If the models changed, also delete the old models volume first: `docker compose down && docker volume rm driveguard-env_autoware_data`.
 
+## Second Autoware workspace (configuration comparison)
+
+The DriveGuard scenario runner can compare two Autoware configurations (Gantt 4.3, FR-03/FR-13).
+Configuration A is the pinned baseline above. Configuration B is **Autoware release 1.8.0**
+(core 1.8.0, universe 0.51.0, launch 0.51.0), pinned in `pins-b.env` and `autoware-b.lock.repos`,
+built as a second colcon workspace at `~/autoware-b` inside the same container:
+
+```bash
+cd ~/driveguard-env
+AUTOWARE_DIR=$HOME/autoware-b PINS_FILE=$PWD/pins-b.env LOCK_FILE=$PWD/autoware-b.lock.repos \
+  bash scripts/install.sh clone
+AUTOWARE_DIR=$HOME/autoware-b PINS_FILE=$PWD/pins-b.env LOCK_FILE=$PWD/autoware-b.lock.repos \
+  bash scripts/install.sh source
+AUTOWARE_DIR=$HOME/autoware-b PINS_FILE=$PWD/pins-b.env LOCK_FILE=$PWD/autoware-b.lock.repos \
+  bash scripts/install.sh build
+```
+
+The `deps`, `sim`, and `config` stages are shared with the baseline and are not rerun. The build
+needs roughly 30-40 GB additional disk and about an hour. The existing `patches/` apply cleanly to
+the 1.8.0 components (verified against core 1.8.0 and launch 0.51.0). AWSIM, the map, and the
+CenterPoint models are shared; the first config B launch builds its own TensorRT engines.
+
+To launch configuration B manually: `AUTOWARE_DIR=$HOME/autoware-b autoware_LTerm2`. The scenario
+runner selects it with `--stack-config autoware-b`, which sets `AUTOWARE_DIR` for the launcher.
+
 ## Troubleshooting
 
 | Symptom | Fix |

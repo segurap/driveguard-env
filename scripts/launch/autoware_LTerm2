@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Terminal 2: launch Autoware connected to AWSIM. Waits for AWSIM (autoware_LTerm1) to be publishing.
 # Extra args are passed to ros2 launch, e.g.:  autoware_LTerm2 rviz:=false
+# AUTOWARE_DIR selects the workspace (default ~/autoware); the scenario runner sets it
+# for configuration B runs:  AUTOWARE_DIR=$HOME/autoware-b autoware_LTerm2
 source "$(dirname "$(readlink -f "$0")")/autoware_common.sh"
+AUTOWARE_DIR="${AUTOWARE_DIR:-$HOME/autoware}"
 MAP=$HOME/autoware_map/Shinjuku-Map/map
 CENTERPOINT=$HOME/autoware_data/ml_models/lidar_centerpoint/centerpoint_tiny_ml_package.param.yaml
 WAIT_SECS=180
@@ -16,7 +19,7 @@ fi
 # AWSIM publishes pointcloud_raw_ex directly. Its sensor kit still defaults to
 # starting the physical Velodyne/Nebula UDP driver, which fails on Runpod's
 # broadcast address and is not needed for simulated point-cloud processing.
-LIDAR_LAUNCH="$(readlink -f "$HOME/autoware/install/awsim_sensor_kit_launch/share/awsim_sensor_kit_launch/launch/lidar.launch.xml")"
+LIDAR_LAUNCH="$(readlink -f "$AUTOWARE_DIR/install/awsim_sensor_kit_launch/share/awsim_sensor_kit_launch/launch/lidar.launch.xml")"
 [ -f "$LIDAR_LAUNCH" ] || { echo "AWSIM lidar launch file missing: $LIDAR_LAUNCH" >&2; exit 1; }
 if grep -q 'name="launch_driver" default="true"' "$LIDAR_LAUNCH"; then
     sed -i 's/name="launch_driver" default="true"/name="launch_driver" default="false"/' "$LIDAR_LAUNCH"
@@ -50,8 +53,8 @@ if ((i >= WAIT_SECS)); then
 fi
 
 echo
-echo "Starting Autoware... (first launch after a model change builds TensorRT engines: a few minutes)"
-cd "$HOME/autoware" || exit 1
+echo "Starting Autoware from $AUTOWARE_DIR... (first launch after a model change builds TensorRT engines: a few minutes)"
+cd "$AUTOWARE_DIR" || exit 1
 source install/setup.bash
 exec ros2 launch autoware_launch e2e_simulator.launch.xml \
     vehicle_model:=sample_vehicle \
