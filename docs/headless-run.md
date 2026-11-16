@@ -33,6 +33,12 @@ through ROS 2 without RViz. The saved example poses are in
 
 ## Record pictures and video
 
+For the configuration-comparison workflow, use the separate `driveguard` repo's
+`docs/recorded-pod-runs.md` and `docs/config-comparison-gpu-runbook.md`. Its Linux
+supervisor owns scenario/recording startup and shutdown, and the optional Windows
+wrapper stages helpers and downloads verified compact archives. The standalone
+commands below are useful when capturing an already running manual session.
+
 The AWSIM camera publishes `/sensing/camera/traffic_light/image_raw`. To save a
 5 FPS MP4 and one PNG per second, run in another Pod shell:
 
@@ -45,6 +51,12 @@ Press Ctrl+C to close the MP4 cleanly. This is the vehicle's traffic-light
 camera view. The script requires the ROS 2 Python packages, OpenCV, and
 `cv_bridge`, which are present in the current image.
 
+Use a fresh output directory each time. The current repository recorder also
+writes per-frame `timing.jsonl`; an older image may contain an earlier recorder.
+The DriveGuard wrapper stages the current helper for new supervised runs without
+rebuilding Autoware. These MP4s and PNGs are presentation evidence, not a ROS bag
+or an interactive simulation replay.
+
 For an overview of the AWSIM window, FFmpeg can capture the virtual display
 without VNC. Check its dimensions with `xdpyinfo -display :0` first:
 
@@ -53,6 +65,6 @@ ffmpeg -f x11grab -framerate 10 -video_size 1920x1080 -i :0.0 \
   -c:v libx264 -preset veryfast -crf 26 ~/driveguard-recordings/scene.mp4
 ```
 
-Use the actual X display dimensions in `-video_size`. The camera recording is
-the reliable sensor evidence; the X display recording depends on where the
+Use the actual X display dimensions in `-video_size`. The camera recording
+shows received sensor images; the X display recording depends on where the
 AWSIM window is placed.

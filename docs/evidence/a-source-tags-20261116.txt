@@ -1,0 +1,22 @@
+A reference configuration: official source-tag lookup on 2026-11-16
+
+Source commits are taken from pins.env and autoware.lock.repos.
+Commands use git ls-remote --tags against each official repository and match
+the exact pinned commit (including peeled tag refs where present).
+
+git ls-remote --tags https://github.com/autowarefoundation/autoware.git
+Pinned top-level commit: c2005594240cc60d7e143f4ddbbb5d266a8ee019
+Matching tag references: 0
+
+git ls-remote --tags https://github.com/autowarefoundation/autoware_core.git
+f25f83c632c1984ec276c894c41857d4abc0dad8 refs/tags/1.9.0
+
+git ls-remote --tags https://github.com/autowarefoundation/autoware_universe.git
+02a589200c1af644ca4b4cb3ed98695b4b62118b refs/tags/0.52.1
+
+git ls-remote --tags https://github.com/autowarefoundation/autoware_launch.git
+f942598d44b5769353167c76b784323d5c14c8c7 refs/tags/0.52.0
+
+This verifies release labels for the declared component commits. It does not
+independently inspect installed component trees, account for runtime patches,
+or identify the top-level snapshot as an overall Autoware 1.9.0 release.
