@@ -6,14 +6,14 @@ AWS is not required. Run these Bash commands on a machine with a Docker engine
 and access to the image you want to publish.
 
 For an AWS CPU builder, source-snapshot transfer, `sudo docker` authentication,
-and explicit snapshot tags, follow [Build B on AWS](build-b-on-aws.md).
+and explicit snapshot tags, follow [Build B on AWS](build-on-aws.md).
 
 ## Published B snapshot used for configuration comparison
 
 **A** is the team's existing reference snapshot, top-level commit
 `c2005594240cc60d7e143f4ddbbb5d266a8ee019`, with Core **1.9.0**, Universe
 **0.52.1**, and Launch **0.52.0** pinned in `pins.env` / `autoware.lock.repos`.
-The [source-tag lookup receipt](evidence/a-source-tags-20261116.txt) verifies the
+The [source-tag lookup receipt](verification/source-versions.txt) verifies the
 component labels; A has no exact top-level release-tag match. **B** is the
 older Autoware **1.8.0** release configuration described below.
 
@@ -40,7 +40,7 @@ and a `linux/amd64` runtime manifest. Use this deployment reference:
 ghcr.io/snkthk/driveguard-env@sha256:77fe4317e01b8f3d629a5bd57226afee7d1945270a7928beb3bc899e4cb28405
 ```
 
-The [inspection receipt](evidence/b-image-manifest-20261116.txt) distinguishes
+The [inspection receipt](verification/image-manifest.txt) distinguishes
 the runtime manifest from the image's attestation manifest.
 
 Importing A from ECR into GHCR is optional and was not required to build B.

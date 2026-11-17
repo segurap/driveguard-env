@@ -20,3 +20,11 @@ f942598d44b5769353167c76b784323d5c14c8c7 refs/tags/0.52.0
 This verifies release labels for the declared component commits. It does not
 independently inspect installed component trees, account for runtime patches,
 or identify the top-level snapshot as an overall Autoware 1.9.0 release.
+
+Configuration comparison source inputs
+
+The receipt above verifies the team snapshot's component labels. The second
+configuration is pinned separately in pins-b.env and autoware-b.lock.repos:
+Autoware 1.8.0, top-level 5b27e88e84683deb4afaf0aa917f80082a608871,
+Core 1.8.0, Universe 0.51.0, Launch 0.51.0. These are source definitions.
+The image-manifest.txt receipt identifies the published B image.

@@ -8,7 +8,7 @@ images live in a container registry.
 ## Runpod VNC image
 
 For GitHub Container Registry publishing and Runpod deployment, see
-[Publish to GHCR](docs/publish-to-ghcr.md). An existing image can be copied to
+[Publish to GHCR](docs/autoware-1.8.0/publish-to-ghcr.md). An existing image can be copied to
 GHCR without rebuilding Autoware.
 
 For a standalone B image, authenticate to GHCR and run `make build-vnc-b`, then
@@ -16,7 +16,7 @@ For a standalone B image, authenticate to GHCR and run `make build-vnc-b`, then
 and the Runpod settings. The default image build remains configuration A.
 
 For the step-by-step CPU builder procedure and current validation status, see
-[Build Autoware B on AWS and publish to GHCR](docs/build-b-on-aws.md).
+[Build Autoware B on AWS and publish to GHCR](docs/autoware-1.8.0/build-on-aws.md).
 
 For configuration A, the existing public Runpod image is:
 
@@ -32,7 +32,7 @@ ghcr.io/snkthk/driveguard-env:vnc-b-snapshot-20261115T162658Z
 
 Deploy A and B on separate Pods for the documented comparison workflow. B's
 verified immutable digest and private-registry authentication are documented in
-[GHCR publishing](docs/publish-to-ghcr.md). A remains the team reference; B is
+[GHCR publishing](docs/autoware-1.8.0/publish-to-ghcr.md). A remains the team reference; B is
 the older Autoware 1.8.0 release selected as the second source configuration.
 
 The image runs on Runpod, not on macOS. A Mac connects to the running Pod as a VNC client; see
@@ -220,17 +220,17 @@ and Launch **0.52.0**, selected by `pins.env` and `autoware.lock.repos`. Those
 component tags were verified against their pinned commits; the top-level A
 commit has no exact release-tag match. This is not an assertion that the whole
 A configuration is an overall "Autoware 1.9.0" release. See the
-[source-tag lookup receipt](docs/evidence/a-source-tags-20261116.txt).
+[source-tag lookup receipt](docs/autoware-1.8.0/verification/source-versions.txt).
 
 Configuration B is **Autoware release 1.8.0**
 (core 1.8.0, universe 0.51.0, launch 0.51.0), pinned in `pins-b.env` and `autoware-b.lock.repos`.
 
 The completed comparison used **separate A/B images and Pods**. B was built on
 an EC2 CPU builder, published to GHCR, and then run on a GPU. Use
-[the standalone B build guide](docs/build-b-on-aws.md) for that path; it runs all
+[the standalone B build guide](docs/autoware-1.8.0/build-on-aws.md) for that path; it runs all
 installation stages and does not require A's image. The separate `driveguard`
 repo owns the runner, recorded-run wrapper, scenario evidence, and comparison
-reports. Its `docs/config-comparison-gpu-runbook.md` coordinates the four runs.
+reports. Its `docs/driveguard_config_compare/gpu-runbook.md` coordinates the four runs.
 
 ### Alternative: build B alongside A in one container
 

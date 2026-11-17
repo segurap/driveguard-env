@@ -34,7 +34,7 @@ through ROS 2 without RViz. The saved example poses are in
 ## Record pictures and video
 
 For the configuration-comparison workflow, use the separate `driveguard` repo's
-`docs/recorded-pod-runs.md` and `docs/config-comparison-gpu-runbook.md`. Its Linux
+`docs/driveguard_config_compare/recording-guide.md` and `docs/driveguard_config_compare/gpu-runbook.md`. Its Linux
 supervisor owns scenario/recording startup and shutdown, and the optional Windows
 wrapper stages helpers and downloads verified compact archives. The standalone
 commands below are useful when capturing an already running manual session.

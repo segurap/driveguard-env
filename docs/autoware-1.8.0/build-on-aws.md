@@ -23,7 +23,7 @@ ghcr.io/snkthk/driveguard-env:vnc-b-snapshot-20261115T162658Z
 
 The image tag was read back from the B Pod configuration during documentation
 review. A subsequent registry inspection verified the OCI index digest and its
-`linux/amd64` runtime manifest; see the [inspection receipt](evidence/b-image-manifest-20261116.txt).
+`linux/amd64` runtime manifest; see the [inspection receipt](verification/image-manifest.txt).
 
 ```text
 ghcr.io/snkthk/driveguard-env@sha256:77fe4317e01b8f3d629a5bd57226afee7d1945270a7928beb3bc899e4cb28405
@@ -47,7 +47,7 @@ resolved digest for future builds.
 | Exact registry digest receipt | Verified 2026-11-16; OCI index and AMD64 manifest recorded above |
 | Runpod GPU/display and B baseline | Passed: `recorded-b-full-001` |
 | B LiDAR-dropout scenario | Passed configured criterion: `recorded-b-lidar-001`; 100 reported dropped scans |
-| A/B comparison reports | Prepared in `driveguard/results/config-comparison/` |
+| A/B comparison reports | Prepared in `driveguard/results/driveguard_config_compare/` |
 | EC2 shutdown/cleanup | Operator reported stopping EC2; final instance/EBS state not rechecked here |
 
 `segurap/driveguard-env` owns build source and documentation. The separate
@@ -57,7 +57,7 @@ The B image is owned by `snkthk`; A's existing ECR image is unchanged.
 The comparison's **Autoware A** is the team's pinned reference snapshot at
 `c2005594240cc60d7e143f4ddbbb5d266a8ee019`, declared by `pins.env` and
 `autoware.lock.repos`: Core **1.9.0**, Universe **0.52.1**, Launch **0.52.0**.
-The [official tag lookup](evidence/a-source-tags-20261116.txt) matches these
+The [official tag lookup](verification/source-versions.txt) matches these
 component versions to their exact pinned commits, but finds no exact overall
 release tag for A's top-level commit. **B** is the older Autoware **1.8.0**
 configuration, with Core **1.8.0**, Universe **0.51.0**, Launch **0.51.0**.
@@ -351,8 +351,8 @@ has the required LiDAR patch before comparing dropout runs. Commit reviewed
 results and comparison reports in `driveguard`, not this environment repo.
 
 The actual recorded-run and comparison commands live in the separate
-`driveguard` repo under `docs/config-comparison-gpu-runbook.md`,
-`docs/recorded-pod-runs.md`, and `docs/prepare-comparison.md`. Those guides cover
+`driveguard` repo under `docs/driveguard_config_compare/gpu-runbook.md`,
+`docs/driveguard_config_compare/recording-guide.md`, and `driveguard_config_compare/README.md`. Those guides cover
 both manual Pod-terminal and Windows-wrapper routes, recording, compact exports,
 download recovery, and offline analysis. Reusing this published B image does not
 require rebuilding Autoware. The runner is a small separate package and may need
@@ -374,4 +374,4 @@ the only copy of evidence or a workspace that has not been preserved elsewhere.
 - [Docker Engine installation on Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
 - [AWS gp3 baseline performance and additional charges](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)
 - [GHCR authentication, visibility, and limits](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
-- [General AWS environment guide](build-on-aws.md)
+- [General AWS environment guide](../build-on-aws.md)
