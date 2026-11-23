@@ -1,15 +1,39 @@
 # driveguard-env
 
-One container with Autoware + AWSIM at the exact versions on the team's reference machine.
-Clone, run two scripts, and you get the same setup I have, built on your own machine.
+Autoware + AWSIM environment definitions pinned to the team's source inputs.
+The default image builds configuration A; a standalone image variant builds B
+from its own pins and lockfile. Source and instructions live here; compiled
+images live in a container registry.
 
 ## Runpod VNC image
 
-Use this public image when creating the DriveGuard GPU Pod:
+For GitHub Container Registry publishing and Runpod deployment, see
+[Publish to GHCR](docs/autoware-1.8.0/publish-to-ghcr.md). An existing image can be copied to
+GHCR without rebuilding Autoware.
+
+For a standalone B image, authenticate to GHCR and run `make build-vnc-b`, then
+`make push-vnc-b-ghcr` on a Linux AMD64 Docker builder. See the guide for checks
+and the Runpod settings. The default image build remains configuration A.
+
+For the step-by-step CPU builder procedure and current validation status, see
+[Build Autoware B on AWS and publish to GHCR](docs/autoware-1.8.0/build-on-aws.md).
+
+For configuration A, the existing public Runpod image is:
 
 ```text
 public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest
 ```
+
+For the standalone B image used in the comparison session:
+
+```text
+ghcr.io/snkthk/driveguard-env:vnc-b-snapshot-20261115T162658Z
+```
+
+Deploy A and B on separate Pods for the documented comparison workflow. B's
+verified immutable digest and private-registry authentication are documented in
+[GHCR publishing](docs/autoware-1.8.0/publish-to-ghcr.md). A remains the team reference; B is
+the older Autoware 1.8.0 release selected as the second source configuration.
 
 The image runs on Runpod, not on macOS. A Mac connects to the running Pod as a VNC client; see
 [Run on Runpod](#run-on-runpod) below for the Pod settings and connection instructions.
@@ -225,6 +249,53 @@ Change `pins.env`, `autoware.lock.repos` or `patches/` in a PR, then everyone re
 After a lock-file bump, check each patch still applies (the build fails if one doesn't) and drop any that upstream fixed.
 To regenerate the lock file from a working checkout: `cd ~/autoware && vcs export --exact src > autoware.lock.repos`.
 If the models changed, also delete the old models volume first: `docker compose down && docker volume rm driveguard-env_autoware_data`.
+
+## Configuration comparison: standalone images or a second workspace
+
+The DriveGuard scenario runner can compare two Autoware configurations (Gantt 4.3, FR-03/FR-13).
+Configuration A is the **team reference snapshot** at
+`c2005594240cc60d7e143f4ddbbb5d266a8ee019`: Core **1.9.0**, Universe **0.52.1**,
+and Launch **0.52.0**, selected by `pins.env` and `autoware.lock.repos`. Those
+component tags were verified against their pinned commits; the top-level A
+commit has no exact release-tag match. This is not an assertion that the whole
+A configuration is an overall "Autoware 1.9.0" release. See the
+[source-tag lookup receipt](docs/autoware-1.8.0/verification/source-versions.txt).
+
+Configuration B is **Autoware release 1.8.0**
+(core 1.8.0, universe 0.51.0, launch 0.51.0), pinned in `pins-b.env` and `autoware-b.lock.repos`.
+
+The completed comparison used **separate A/B images and Pods**. B was built on
+an EC2 CPU builder, published to GHCR, and then run on a GPU. Use
+[the standalone B build guide](docs/autoware-1.8.0/build-on-aws.md) for that path; it runs all
+installation stages and does not require A's image. The separate `driveguard`
+repo owns the runner, recorded-run wrapper, scenario evidence, and comparison
+reports. Its `docs/driveguard_config_compare/gpu-runbook.md` coordinates the four runs.
+
+### Alternative: build B alongside A in one container
+
+This optional path creates a second colcon workspace at `~/autoware-b`. Verify
+that the container already has B's required system dependencies and enough
+storage before using it. The submitted comparison did not use this build path.
+
+```bash
+cd ~/driveguard-env
+AUTOWARE_DIR=$HOME/autoware-b PINS_FILE=$PWD/pins-b.env LOCK_FILE=$PWD/autoware-b.lock.repos \
+  bash scripts/install.sh clone
+AUTOWARE_DIR=$HOME/autoware-b PINS_FILE=$PWD/pins-b.env LOCK_FILE=$PWD/autoware-b.lock.repos \
+  bash scripts/install.sh source
+AUTOWARE_DIR=$HOME/autoware-b PINS_FILE=$PWD/pins-b.env LOCK_FILE=$PWD/autoware-b.lock.repos \
+  bash scripts/install.sh build
+```
+
+This alternative omits `deps`, `sim`, and `config` and reuses baseline assets;
+additional dependency compatibility checks may still be necessary. Earlier
+30-40 GB/about-an-hour estimates were planning estimates, not a measured
+standalone build duration. The existing `patches/` apply cleanly to
+the 1.8.0 components (verified against core 1.8.0 and launch 0.51.0). AWSIM, the map, and the
+CenterPoint models are shared; the first config B launch builds its own TensorRT engines.
+
+To launch configuration B manually: `AUTOWARE_DIR=$HOME/autoware-b autoware_LTerm2`. The scenario
+runner selects it with `--stack-config autoware-b`, which sets `AUTOWARE_DIR` for the launcher.
 
 ## Troubleshooting
 

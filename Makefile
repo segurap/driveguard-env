@@ -2,6 +2,10 @@ SHELL := /bin/bash
 
 COMPOSE ?= docker compose
 VNC_IMAGE ?= driveguard-dev-vnc:latest
+GHCR_IMAGE ?= ghcr.io/snkthk/driveguard-env
+GHCR_TAG ?= vnc-$(shell git rev-parse --short=12 HEAD)
+B_VNC_IMAGE ?= driveguard-dev-vnc-b:latest
+B_GHCR_TAG ?= vnc-b-$(shell git rev-parse --short=12 HEAD)
 ECR_VNC_IMAGE ?= public.ecr.aws/n7n3k6p6/driveguard-env:vnc-latest
 AWS_REGION ?= us-east-2
 AWS_PROFILE ?= driveguard
@@ -16,6 +20,8 @@ PUSH_IMAGE ?=
 
 export AWS_PROFILE REPO_BRANCH
 
+.PHONY: push-vnc-ghcr build-vnc-b push-vnc-b-ghcr
+
 .PHONY: help check check-native-builder check-vnc build build-standard build-vnc build-all run-standard run-vnc aws-login aws-whoami ecr-login push-vnc push-vnc-public push-vnc-public-existing push-vnc-ecr prepare-git-token launch-aws-builder
 
 help:
@@ -24,12 +30,15 @@ help:
 		'  make check           Validate scripts and Compose files' \
 		'  make build           Build the standard NVIDIA runtime image' \
 		'  make build-vnc       Build the Runpod/NVIDIA VNC image' \
+		'  make build-vnc-b     Build a standalone configuration B VNC image' \
+		'  make push-vnc-b-ghcr Publish the existing B image to GHCR' \
 		'  make build-all       Build both NVIDIA runtime images' \
 		'  make run-standard    Start the standard host-X11 Compose service' \
 		'  make run-vnc         Start the Runpod/VNC Compose service' \
 		'  make push-vnc PUSH_IMAGE=registry/name:tag' \
 		'                       Publish the locally built VNC image' \
 		'  make push-vnc-public  Publish to the existing public ECR repo' \
+		'  make push-vnc-ghcr    Publish an existing VNC image to GHCR' \
 		'  make ecr-login AWS_REGION=us-east-2' \
 		'                       Log in to private AWS ECR' \
 		'  make aws-login       Browser login for temporary AWS credentials' \
@@ -77,6 +86,17 @@ build-standard: check-native-builder
 build-vnc: check-native-builder
 	$(COMPOSE) build driveguard-vnc
 
+build-vnc-b: check-native-builder
+	docker build --platform linux/amd64 \
+		--build-arg PINS_SOURCE=pins-b.env \
+		--build-arg LOCK_SOURCE=autoware-b.lock.repos \
+		--build-arg AUTOWARE_WORKSPACE=/home/dev/autoware-b \
+		--build-arg INSTALL_VNC=1 --build-arg DEFAULT_ENABLE_VNC=1 \
+		--tag "$(B_VNC_IMAGE)" .
+
+push-vnc-b-ghcr:
+	$(MAKE) push-vnc VNC_IMAGE="$(B_VNC_IMAGE)" PUSH_IMAGE="$(GHCR_IMAGE):$(B_GHCR_TAG)"
+
 build-all: check-native-builder
 	$(COMPOSE) build driveguard driveguard-vnc
 
@@ -119,6 +139,10 @@ push-vnc:
 	docker push "$(PUSH_IMAGE)"
 
 push-vnc-public: build-vnc push-vnc-public-existing
+
+# Authenticate with docker login ghcr.io first. No rebuild and no latest overwrite.
+push-vnc-ghcr:
+	$(MAKE) push-vnc PUSH_IMAGE="$(GHCR_IMAGE):$(GHCR_TAG)"
 
 push-vnc-public-existing:
 	docker image inspect "$(VNC_IMAGE)" >/dev/null
