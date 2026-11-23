@@ -1,6 +1,6 @@
 # Patches on the pinned Autoware
 
-Small fixes for Autoware bugs we hit at the commits in `autoware.lock.repos`. `scripts/install.sh source` applies each
+Small fixes and DriveGuard integrations for the commits in `autoware.lock.repos`. `scripts/install.sh source` applies each
 `patches/<repo path>/*.patch` with `git apply` inside `~/autoware/src/<repo path>`, and `verify` checks they are in.
 Keep each patch minimal, say why below, and drop it when a pin bump includes an upstream fix.
 
@@ -25,3 +25,15 @@ Same core change as upstream PR autowarefoundation/autoware_core#1410 (open sinc
 uses the default 1.0 s stale timeout, so any gap just over 1 s marks them STALE. Autoware's own
 `autoware-carla.yaml` sets `timeout: 3.0` on these units; this patch does the same for the main graph (used by
 AWSIM). Cause of ~30% of drops.
+
+## launcher/autoware_launch/0002-driveguard-lidar-input.patch
+
+Allows the sensor kit's self crop-box filter to read DriveGuard's LiDAR relay
+via `DRIVEGUARD_LIDAR_INPUT`. The default input remains `pointcloud_raw_ex`.
+
+## launcher/autoware_launch/0003-driveguard-gnss-input.patch
+
+Allows the pose initializer to read DriveGuard's GNSS relay via
+`DRIVEGUARD_GNSS_INPUT`. The default remains
+`/sensing/gnss/pose_with_covariance`. The GNSS delay and loss scenarios set
+this variable for the Autoware launch.

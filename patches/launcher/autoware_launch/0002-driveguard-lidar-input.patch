@@ -1,0 +1,23 @@
+diff --git a/sensor_kit/sample_sensor_kit_launch/common_sensor_launch/launch/nebula_node_container.launch.py b/sensor_kit/sample_sensor_kit_launch/common_sensor_launch/launch/nebula_node_container.launch.py
+index b28c89d5..25fd0478 100644
+--- a/sensor_kit/sample_sensor_kit_launch/common_sensor_launch/launch/nebula_node_container.launch.py
++++ b/sensor_kit/sample_sensor_kit_launch/common_sensor_launch/launch/nebula_node_container.launch.py
+@@ -12,6 +12,8 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+
++import os
++
+ import launch
+ from launch.actions import DeclareLaunchArgument
+ from launch.actions import OpaqueFunction
+@@ -156,7 +158,8 @@ def launch_setup(context, *args, **kwargs):
+             plugin="autoware::pointcloud_preprocessor::CropBoxFilterComponent",
+             name="crop_box_filter_self",
+             remappings=[
+-                ("input", "pointcloud_raw_ex"),
++                # DriveGuard: read LiDAR from its fault-injection relay when DRIVEGUARD_LIDAR_INPUT is set
++                ("input", os.environ.get("DRIVEGUARD_LIDAR_INPUT", "pointcloud_raw_ex")),
+                 ("output", "self_cropped/pointcloud_ex"),
+             ],
+             parameters=[cropbox_parameters],
