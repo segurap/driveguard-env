@@ -1,6 +1,6 @@
 # Patches on the pinned Autoware
 
-Small fixes for Autoware bugs we hit at the commits in `autoware.lock.repos`. `scripts/install.sh source` applies each
+Small fixes and DriveGuard integrations for the commits in `autoware.lock.repos`. `scripts/install.sh source` applies each
 `patches/<repo path>/*.patch` with `git apply` inside `~/autoware/src/<repo path>`, and `verify` checks they are in.
 Keep each patch minimal, say why below, and drop it when a pin bump includes an upstream fix.
 
@@ -33,3 +33,10 @@ Not a bug fix, DriveGuard's LiDAR fault injection needs it. Autoware's sensor ki
 in between. With this patch Autoware reads the topic named in the `DRIVEGUARD_LIDAR_INPUT` environment variable
 when it's set (the scenario runner sets it for LiDAR fault runs). When it isn't set, Autoware works exactly like
 before. Keep it as long as DriveGuard injects LiDAR faults.
+
+## launcher/autoware_launch/0003-driveguard-gnss-input.patch
+
+Allows the pose initializer to read DriveGuard's GNSS relay via
+`DRIVEGUARD_GNSS_INPUT`. The default remains
+`/sensing/gnss/pose_with_covariance`. The GNSS delay and loss scenarios set
+this variable for the Autoware launch.
