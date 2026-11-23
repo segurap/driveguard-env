@@ -166,13 +166,52 @@ display without XFCE or a VNC server and records AWSIM camera video or images.
 
 DriveGuard code goes in `./src` on the host. It appears in the container as `~/driveguard_ws/src`.
 
+## Fault patches on RunPod
+
+Inside the container, the environment directory is a **sibling of
+`driveguard_ws`**. Keep the two fault patches in the environment directory.
+
+```text
+/home/dev/
+├── driveguard-env/                  # Environment files and build-time patches
+│   └── patches/launcher/autoware_launch/
+│       ├── 0002-driveguard-lidar-input.patch
+│       └── 0003-driveguard-gnss-input.patch
+├── autoware/                       # Autoware source and installed packages
+└── driveguard_ws/
+    └── src/
+        └── driveguard/              # DriveGuard checkout and CI setup
+```
+
+If transferring the patch files themselves, copy them to
+`$HOME/driveguard-env/patches/launcher/autoware_launch/` inside the container.
+For an already built RunPod image, you can repair the installed remaps using
+only the updated DriveGuard checkout. Copying patch files into the environment
+directory records the patch files there. Applying them to a built workspace
+also requires updating its launch source and rebuilding the affected packages.
+
+With AWSIM and Autoware stopped, run:
+
+```bash
+cd "$HOME/driveguard_ws/src/driveguard"
+bash ci/setup_env.sh
+python3 -m integration.setup_autoware_faults --check
+```
+
+For another built Autoware workspace, set `DRIVEGUARD_AUTOWARE_WS` for setup and
+pass its path to `--workspace` for the check.
+
+Image builds apply the patches during the Autoware source step, before
+building Autoware. See the [patch inventory](patches/README.md) for what each
+remap does.
+
 ## What's pinned
 
 | Component | Version | Where it's set |
 | --- | --- | --- |
 | Autoware repo | `c200559` (2026-09-25) | `pins.env` |
 | 31 source repos (autoware_universe 0.52.1, autoware_core 1.9.0, autoware_launch 0.52.0, ...) | exact commits | `autoware.lock.repos` |
-| DriveGuard fixes on top of those commits | 2 patches | `patches/` (see `patches/README.md`) |
+| DriveGuard fixes and fault remaps on top of those commits | 4 patches | `patches/` (see `patches/README.md`) |
 | ROS 2 Humble, CUDA 12.8, TensorRT 10.8 | set by Autoware's Ansible at the pinned commit | `pins.env` |
 | CenterPoint models | v3.0 (Ansible's v4.1 fails with universe 0.52.1) | `pins.env` |
 | AWSIM | v2.0.1 Lightweight, checksum verified | `pins.env` |
