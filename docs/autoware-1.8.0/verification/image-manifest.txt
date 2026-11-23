@@ -1,0 +1,18 @@
+Registry inspection, 2026-11-16
+Command: docker buildx imagetools inspect ghcr.io/snkthk/driveguard-env:vnc-b-snapshot-20261115T162658Z
+
+Name: ghcr.io/snkthk/driveguard-env:vnc-b-snapshot-20261115T162658Z
+MediaType: application/vnd.oci.image.index.v1+json
+Digest: sha256:77fe4317e01b8f3d629a5bd57226afee7d1945270a7928beb3bc899e4cb28405
+
+linux/amd64 runtime manifest:
+sha256:a8a6be4cbb668e597f70f7b72216fa7063d7b65cc710dc29a9d90fec70660e2c
+
+Attestation manifest (unknown/unknown platform, not an additional runtime image):
+sha256:5e364b053e5595a36e5a9076895f88adab89aad945a849b74f7dbeb647228c9d
+vnd.docker.reference.type: attestation-manifest
+vnd.docker.reference.digest: sha256:a8a6be4cbb668e597f70f7b72216fa7063d7b65cc710dc29a9d90fec70660e2c
+
+These fields were read from the registry during documentation review. The OCI
+index digest is the immutable deployment reference; future builds need their
+own inspection. No image build, push, or Pod start was performed for this read.

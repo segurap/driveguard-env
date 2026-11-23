@@ -2,6 +2,7 @@
 """Record AWSIM's ROS camera as MP4, timestamped PNGs, or both."""
 
 import argparse
+import json
 import time
 from pathlib import Path
 
@@ -21,12 +22,15 @@ class CameraRecorder(Node):
         self.writer = None
         self.next_frame_at = 0.0
         self.frame_count = 0
+        self.video_frame_count = 0
         self.args.output_dir.mkdir(parents=True, exist_ok=True)
+        self.timing = (self.args.output_dir / 'timing.jsonl').open('x') if args.video else None
         self.create_subscription(Image, args.topic, self.on_image, qos_profile_sensor_data)
         self.get_logger().info(f"Recording {args.topic} to {args.output_dir}")
 
     def on_image(self, msg):
         now = time.monotonic()
+        captured_unix_s = time.time()
         if now < self.next_frame_at:
             return
         self.next_frame_at = now + 1.0 / self.args.fps
@@ -50,6 +54,13 @@ class CameraRecorder(Node):
                     self.args.video = False
             if self.writer is not None:
                 self.writer.write(frame)
+                self.timing.write(json.dumps({
+                    'frame': self.video_frame_count,
+                    'media_s': self.video_frame_count / self.args.fps,
+                    'captured_unix_s': captured_unix_s,
+                    'monotonic_s': now,
+                }) + '\n')
+                self.video_frame_count += 1
 
         if self.args.png_every and self.frame_count % self.args.png_every == 0:
             stamp = msg.header.stamp
@@ -61,6 +72,8 @@ class CameraRecorder(Node):
     def close(self):
         if self.writer is not None:
             self.writer.release()
+        if self.timing is not None:
+            self.timing.close()
 
 
 def main():

@@ -27,15 +27,36 @@ USER dev
 WORKDIR /home/dev
 ENV ENV_DIR=/home/dev/driveguard-env
 
-COPY --chown=dev:dev pins.env ${ENV_DIR}/pins.env
+# Defaults preserve configuration A. The B target selects its own pins and path.
+ARG PINS_SOURCE=pins.env
+ARG LOCK_SOURCE=autoware.lock.repos
+ARG AUTOWARE_WORKSPACE=/home/dev/autoware
+ENV AUTOWARE_DIR=${AUTOWARE_WORKSPACE}
+
+COPY --chown=dev:dev ${PINS_SOURCE} ${ENV_DIR}/pins.env
 COPY --chown=dev:dev scripts/install.sh ${ENV_DIR}/scripts/install.sh
 RUN bash ${ENV_DIR}/scripts/install.sh clone
 RUN bash ${ENV_DIR}/scripts/install.sh deps
 
-COPY --chown=dev:dev autoware.lock.repos ${ENV_DIR}/autoware.lock.repos
+COPY --chown=dev:dev ${LOCK_SOURCE} ${ENV_DIR}/autoware.lock.repos
 COPY --chown=dev:dev patches ${ENV_DIR}/patches
 RUN bash ${ENV_DIR}/scripts/install.sh source
 RUN bash ${ENV_DIR}/scripts/install.sh build
+
+# Existing shell/runner setup sources ~/autoware. B is the only compiled stack
+# in a B image; this alias provides that setup path without duplicating it.
+RUN if [ "$AUTOWARE_DIR" != "$HOME/autoware" ]; then \
+      ln -s "$AUTOWARE_DIR" "$HOME/autoware"; \
+    fi
+
+# The B release's dependency setup does not provide the hf command. Install it
+# after compilation so this fix can reuse completed Autoware build layers.
+ENV PATH=/home/dev/.local/bin:${PATH}
+RUN curl --fail --location --silent --show-error https://hf.co/cli/install.sh \
+      -o /tmp/install-hf-cli.sh \
+    && bash /tmp/install-hf-cli.sh --exclude-skill \
+    && /home/dev/.local/bin/hf --help \
+    && rm /tmp/install-hf-cli.sh
 
 RUN bash ${ENV_DIR}/scripts/install.sh sim
 

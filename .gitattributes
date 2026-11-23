@@ -1,0 +1,6 @@
+*.sh text eol=lf
+*.patch text eol=lf
+pins*.env text eol=lf
+scripts/launch/* text eol=lf
+Dockerfile text eol=lf
+Makefile text eol=lf

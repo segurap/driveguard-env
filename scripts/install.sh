@@ -13,8 +13,13 @@
 set -eo pipefail
 
 ENV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-source "$ENV_DIR/pins.env"
-AUTOWARE_DIR="$HOME/autoware"
+# Overridable for a second Autoware workspace (configuration comparison, README):
+#   AUTOWARE_DIR=$HOME/autoware-b PINS_FILE=$ENV_DIR/pins-b.env LOCK_FILE=$ENV_DIR/autoware-b.lock.repos \
+#     bash scripts/install.sh clone
+PINS_FILE="${PINS_FILE:-$ENV_DIR/pins.env}"
+LOCK_FILE="${LOCK_FILE:-$ENV_DIR/autoware.lock.repos}"
+source "$PINS_FILE"
+AUTOWARE_DIR="${AUTOWARE_DIR:-$HOME/autoware}"
 MODELS_DIR="$HOME/autoware_data/ml_models"
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -69,7 +74,7 @@ stage_source() {
     cd "$AUTOWARE_DIR"
     build_env
     mkdir -p src
-    vcs import --force src < "$ENV_DIR/autoware.lock.repos"
+    vcs import --force src < "$LOCK_FILE"
     apply_patches
     sudo apt-get update
     rosdep update

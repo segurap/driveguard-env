@@ -1,0 +1,13 @@
+.git
+.env
+*.env.local
+*token*.env
+*credentials*
+*.pem
+*.key
+src/
+results/
+build/
+install/
+log/
+__pycache__/
