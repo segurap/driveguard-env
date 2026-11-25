@@ -5,6 +5,9 @@ The default image builds configuration A; a standalone image variant builds B
 from its own pins and lockfile. Source and instructions live here; compiled
 images live in a container registry.
 
+The DriveGuard scenario runner, tests and CI that run in this environment are in
+[driveguard](https://github.com/segurap/driveguard).
+
 ## Runpod VNC image
 
 For GitHub Container Registry publishing and Runpod deployment, see
@@ -188,7 +191,7 @@ For an unattended cloud run using the same image without VNC, see
 [`docs/headless-run.md`](docs/headless-run.md). It starts a GPU-backed virtual
 display without XFCE or a VNC server and records AWSIM camera video or images.
 
-DriveGuard code goes in `./src` on the host. It appears in the container as `~/driveguard_ws/src`.
+DriveGuard code ([driveguard](https://github.com/segurap/driveguard)) goes in `./src` on the host. It appears in the container as `~/driveguard_ws/src`.
 
 ## Fault patches on RunPod
 
